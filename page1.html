@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPF, SSY &amp; Small Savings Passbook Calculator</title>
+<script>
+/* Apply saved theme before first paint to avoid a flash */
+(function(){
+  try{
+    var t = localStorage.getItem('indiaSavingsCalc.theme');
+    if(!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  }catch(e){ document.documentElement.setAttribute('data-theme','light'); }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#FAF6EC; --paper-line:#E7DCC2; --surface:#FFFFFF; --surface-alt:#F3EEDF; --border:#DED2AF;
+  --ink:#1C2B45; --on-ink:#FBF6E8; --ink-soft:#5B6478; --ink-faint:#8B93A3;
+  --gold:#A9762F; --gold-deep:#7C5722; --gold-soft:#EFE1C1;
+  --teal:#0F6B5C; --teal-soft:#DCEEE8; --teal-border:#B7D8CE;
+  --rust:#A63A2E; --rust-soft:#F5DCD7; --rust-border:#E2B7AE; --rust-text:#7A2A21;
+  --input-bg:#FFFEFA; --detail-bg:#FDFBF3; --glow:#FFFDF6; --head-grad:#FFFCF4;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(28,43,69,.06), 0 8px 24px -12px rgba(28,43,69,.18);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#12161F; --paper-line:#2A3140; --surface:#1A202C; --surface-alt:#222A39; --border:#333D50;
+  --ink:#E7EAF1; --on-ink:#12161F; --ink-soft:#A5AEC0; --ink-faint:#7C879B;
+  --gold:#D4A24F; --gold-deep:#E3B866; --gold-soft:#3A2F1A;
+  --teal:#4FC3A8; --teal-soft:#16332D; --teal-border:#245247;
+  --rust:#F08A7C; --rust-soft:#3A1E1B; --rust-border:#6A3029; --rust-text:#F3B3A9;
+  --input-bg:#141923; --detail-bg:#171C27; --glow:#1A2030; --head-grad:#171C28;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:radial-gradient(1200px 500px at 10% -10%, var(--glow) 0%, transparent 60%), var(--paper);
+  color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding:0 0 60px;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px;}
+
+/* ---------- Header ---------- */
+header.top{padding:36px 24px 22px;border-bottom:1px solid var(--paper-line);background:linear-gradient(180deg,var(--head-grad),transparent);}
+.top-inner{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:18px;}
+.brand-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep);font-weight:600;margin-bottom:6px;}
+h1{font-family:'Fraunces',serif;font-size:clamp(26px,3.4vw,38px);font-weight:600;margin:0 0 6px;color:var(--ink);letter-spacing:-.01em;}
+.subtitle{color:var(--ink-soft);font-size:14.5px;max-width:640px;}
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.scheme-switch{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:4px;box-shadow:var(--shadow);}
+.scheme-switch button{
+  border:none;background:transparent;padding:9px 16px;border-radius:999px;font-family:'Inter';font-weight:600;font-size:13.5px;
+  cursor:pointer;color:var(--ink-soft);transition:.18s ease;
+}
+.scheme-switch button.active{background:var(--ink);color:var(--on-ink);}
+.scheme-switch button:not(.active):hover{color:var(--ink);}
+.icon-btn{
+  width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);
+  cursor:pointer;font-size:18px;box-shadow:var(--shadow);display:inline-flex;align-items:center;justify-content:center;transition:.15s;
+}
+.icon-btn:hover{border-color:var(--gold);}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+/* ---------- Layout ---------- */
+.layout{display:grid;grid-template-columns:420px 1fr;gap:22px;margin-top:26px;align-items:start;}
+@media (max-width:1020px){.layout{grid-template-columns:1fr;}}
+.layout > div{min-width:0;}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.panel + .panel{margin-top:18px;}
+.panel summary,.panel .panel-head{
+  list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;
+  font-family:'Fraunces',serif;font-weight:600;font-size:16px;background:var(--surface-alt);border-bottom:1px solid var(--border);
+}
+.panel summary::-webkit-details-marker{display:none;}
+.panel summary .chev{transition:.2s;color:var(--ink-faint);font-size:13px;}
+details[open] > summary .chev{transform:rotate(90deg);}
+.panel .panel-body{padding:16px 18px 20px;}
+.tag-count{font-family:'JetBrains Mono';font-size:11px;background:var(--gold-soft);color:var(--gold-deep);padding:2px 8px;border-radius:999px;font-weight:600;}
+
+label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;margin-top:14px;}
+label:first-child{margin-top:0;}
+label .hint{font-weight:400;color:var(--ink-faint);font-size:11.3px;display:block;margin-top:2px;}
+input[type=date],input[type=number],input[type=text],select{
+  width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:7px;
+  font-family:'JetBrains Mono';font-size:13.3px;background:var(--input-bg);color:var(--ink);
+}
+input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+.btn{
+  font-family:'Inter';font-weight:600;font-size:13px;border-radius:7px;padding:9px 14px;
+  border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:.15s;
+}
+.btn:hover{border-color:var(--ink);}
+.btn-primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
+.btn-primary:hover{background:var(--gold-deep);border-color:var(--gold-deep);color:#fff;}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--ink-soft);}
+.btn-ghost:hover{color:var(--rust);}
+.btn-sm{padding:5px 9px;font-size:11.5px;}
+.btn-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+
+/* scheme / mode visibility */
+body[data-mode="cert"] .ledger-only{display:none !important;}
+body[data-mode="ledger"] .cert-only{display:none !important;}
+body:not([data-scheme="NSS"]) .nss-only{display:none !important;}
+
+/* ---------- Tables in left panels ---------- */
+.txn-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.6px;}
+.txn-table th{text-align:left;font-family:'JetBrains Mono';font-size:10.3px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint);padding:0 6px 6px;font-weight:600;}
+.txn-table td{padding:4px 4px;vertical-align:middle;}
+.txn-table input,.txn-table select{padding:6px 7px;font-size:12.3px;}
+.txn-table tbody tr.main-row:not(:first-child) td{border-top:1px dashed var(--paper-line);padding-top:9px;}
+.txn-table tr.note-row td{padding-top:0;padding-bottom:4px;}
+.txn-table tr.note-row input{font-family:'Inter',sans-serif;font-size:11.8px;color:var(--ink-soft);}
+.txn-table .col-del{width:30px;text-align:center;}
+.txn-table .col-amt{width:112px;}
+.txn-table .col-type{width:108px;}
+.txn-table .col-date{width:140px;}
+.txn-table .col-rate{width:84px;}
+.rate-table{width:100%;border-collapse:collapse;font-size:12.6px;margin-top:8px;}
+.rate-table th{text-align:left;font-family:'JetBrains Mono';font-size:10.3px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint);padding:0 6px 6px;}
+.rate-table td{padding:3px 6px;}
+.rate-table tr+tr td{border-top:1px dashed var(--paper-line);}
+.rate-table input{padding:5px 7px;font-size:12px;}
+.rate-scroll{max-height:340px;overflow-y:auto;}
+.rate-note{margin-top:10px;font-size:11.6px;color:var(--ink-soft);background:var(--surface-alt);border:1px solid var(--border);border-radius:7px;padding:9px 11px;}
+.section-intro{font-size:12.2px;color:var(--ink-soft);margin-bottom:2px;}
+
+/* ---------- Saved calculations ---------- */
+.saved-list{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+.saved-item{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--input-bg);}
+.saved-item .s-name{font-weight:600;font-size:13px;word-break:break-word;}
+.saved-item .s-meta{font-size:11.5px;color:var(--ink-soft);margin-top:2px;font-family:'JetBrains Mono';}
+.saved-item .s-actions{display:flex;gap:6px;margin-top:8px;}
+.saved-empty{font-size:12.2px;color:var(--ink-faint);margin-top:12px;}
+.s-tag{display:inline-block;font-family:'JetBrains Mono';font-size:10px;font-weight:700;background:var(--gold-soft);color:var(--gold-deep);border-radius:4px;padding:1px 6px;margin-right:6px;}
+.toast{font-size:12px;margin-top:10px;color:var(--teal);min-height:16px;}
+.toast.err{color:var(--rust);}
+
+/* ---------- Action bar ---------- */
+.action-bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:14px;}
+.action-bar .btn{display:inline-flex;align-items:center;gap:7px;}
+
+/* ---------- Summary cards ---------- */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media (max-width:820px){.summary-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.stat-card .eyebrow{font-family:'JetBrains Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-faint);font-weight:600;}
+.stat-card .value{font-family:'Fraunces',serif;font-size:24px;font-weight:600;margin-top:6px;color:var(--ink);word-break:break-word;}
+.stat-card.deposit .value{color:var(--teal);}
+.stat-card.interest .value{color:var(--gold-deep);}
+.stat-card.withdraw .value{color:var(--rust);}
+.stat-card .sub{font-size:11.3px;color:var(--ink-soft);margin-top:4px;}
+
+/* ---------- Warnings ---------- */
+.warnings{margin-top:16px;}
+.warn-item{display:flex;gap:10px;align-items:flex-start;background:var(--rust-soft);border:1px solid var(--rust-border);border-radius:8px;padding:10px 12px;font-size:12.8px;color:var(--rust-text);margin-bottom:8px;}
+.warn-item.info{background:var(--teal-soft);border-color:var(--teal-border);color:var(--teal);}
+.warn-item .ico{font-family:'JetBrains Mono';font-weight:700;}
+
+/* ---------- Ledger ---------- */
+.ledger{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.ledger-head{padding:16px 18px;border-bottom:1px solid var(--border);background:var(--surface-alt);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+.ledger-head h2{font-family:'Fraunces',serif;font-size:17px;margin:0;font-weight:600;}
+.ledger-head .tiny{font-size:11.5px;color:var(--ink-faint);}
+table.fy-table{width:100%;border-collapse:collapse;}
+table.fy-table thead th{text-align:right;font-family:'JetBrains Mono';font-size:10.6px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-faint);padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;}
+table.fy-table thead th:first-child,table.fy-table tbody td:first-child{text-align:left;}
+table.fy-table tbody td{text-align:right;padding:11px 14px;font-family:'JetBrains Mono';font-size:13px;border-bottom:1px solid var(--paper-line);white-space:nowrap;}
+table.fy-table tbody tr.fy-row{cursor:pointer;}
+table.fy-table tbody tr.fy-row:hover{background:var(--surface-alt);}
+.fy-label{font-family:'Inter';font-weight:600;font-size:13px;color:var(--ink);}
+.fy-label .fy-caret{display:inline-block;margin-right:6px;color:var(--ink-faint);transition:.2s;font-size:11px;}
+.fy-row.open .fy-caret{transform:rotate(90deg);}
+.stamp{display:inline-block;font-family:'JetBrains Mono';font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--teal);border:1.5px dashed var(--teal);border-radius:5px;padding:2px 6px;transform:rotate(-3deg);margin-left:8px;text-transform:uppercase;}
+.stamp.pending{color:var(--gold-deep);border-color:var(--gold-deep);}
+#certResultTable thead th,#certResultTable tbody td{padding-left:9px;padding-right:9px;font-size:12px;}
+#certResultTable tbody td.fy-label{font-size:12.5px;}
+.month-detail-row td{padding:0;background:var(--detail-bg);}
+.month-detail{padding:6px 14px 16px 30px;overflow-x:auto;}
+.month-detail table{width:100%;border-collapse:collapse;font-size:11.8px;}
+.month-detail th{text-align:right;font-family:'JetBrains Mono';font-size:10px;color:var(--ink-faint);padding:6px 10px;text-transform:uppercase;white-space:nowrap;}
+.month-detail th:first-child,.month-detail td:first-child{text-align:left;}
+.month-detail td{text-align:right;padding:5px 10px;font-family:'JetBrains Mono';color:var(--ink-soft);white-space:nowrap;}
+.month-detail tr:nth-child(even){background:var(--paper);}
+.month-detail .partial td{color:var(--ink-faint);font-style:italic;}
+
+.chart-wrap{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;}
+.chart-wrap h2{font-family:'Fraunces',serif;font-size:17px;margin:0 0 14px;font-weight:600;}
+
+footer.foot{max-width:1280px;margin:30px auto 0;padding:0 24px;color:var(--ink-faint);font-size:11.8px;line-height:1.7;}
+footer.foot b{color:var(--ink-soft);}
+
+/* ================= PRINT ================= */
+#printReport{display:none;}
+@media print{
+  @page{size:A4;margin:13mm 11mm;}
+  html,body{background:#fff !important;color:#111 !important;padding:0 !important;}
+  body > *:not(#printReport){display:none !important;}
+  #printReport{display:block !important;}
+}
+#printReport{font-family:'Inter',Arial,Helvetica,sans-serif;font-size:10pt;color:#111;line-height:1.4;}
+#printReport h1{font-family:'Fraunces',Georgia,serif;font-size:19pt;margin:0 0 2px;color:#111;}
+#printReport .pr-sub{color:#555;font-size:9pt;margin-bottom:10px;}
+#printReport .pr-head{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px;}
+#printReport h2{font-family:'Fraunces',Georgia,serif;font-size:12pt;margin:16px 0 6px;color:#111;border-bottom:1px solid #999;padding-bottom:3px;break-after:avoid;}
+#printReport h3{font-size:10pt;margin:12px 0 4px;color:#111;break-after:avoid;}
+#printReport table{width:100%;border-collapse:collapse;margin-bottom:6px;}
+#printReport th{background:#eee;text-align:right;font-size:8pt;padding:4px 6px;border:1px solid #999;color:#111;}
+#printReport td{font-size:8.8pt;padding:3px 6px;border:1px solid #bbb;text-align:right;font-variant-numeric:tabular-nums;color:#111;}
+#printReport th.l,#printReport td.l{text-align:left;}
+#printReport thead{display:table-header-group;}
+#printReport tr{break-inside:avoid;}
+#printReport tr.total td{font-weight:700;background:#f4f4f4;}
+#printReport tr.partial td{color:#777;font-style:italic;}
+#printReport,#printReport *{box-sizing:border-box;}
+#printReport .pr-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px;}
+#printReport .pr-card{border:1px solid #999;padding:6px 8px;}
+#printReport .pr-card .k{font-size:7.5pt;color:#555;text-transform:uppercase;letter-spacing:.04em;}
+#printReport .pr-card .v{font-size:12pt;font-weight:700;margin-top:2px;}
+#printReport .pr-meta{width:100%;}
+#printReport .pr-meta td{text-align:left;border:none;border-bottom:1px dotted #bbb;padding:3px 4px;}
+#printReport .pr-meta td:nth-child(odd){color:#555;width:19%;}
+#printReport .pr-warn{border:1px solid #999;border-left:4px solid #111;padding:4px 8px;margin:4px 0;font-size:8.8pt;}
+#printReport .pr-fy{break-inside:avoid-page;}
+#printReport .pr-foot{margin-top:16px;border-top:1px solid #999;padding-top:6px;font-size:8pt;color:#555;}
+</style>
+</head>
+<body data-scheme="SSY" data-mode="ledger">
+
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <div class="brand-eyebrow">Manual interest ledger · India</div>
+      <h1>PPF, SSY &amp; Small Savings Calculator</h1>
+      <div class="subtitle">Enter your actual transactions and the ledger applies the month-by-month balance rule and each year's historical rate automatically. PPF, Sukanya Samriddhi, Savings Account, National Savings Certificate and National Savings Scheme.</div>
+    </div>
+    <div class="top-right">
+      <div class="scheme-switch" id="schemeSwitch">
+        <button data-scheme="PPF">PPF</button>
+        <button data-scheme="SSY" class="active">SSY</button>
+        <button data-scheme="SB">Savings A/c</button>
+        <button data-scheme="NSC">NSC</button>
+        <button data-scheme="NSS">NSS</button>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch between day and night mode" title="Switch day / night mode">🌙</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+
+  <!-- LEFT: CONFIG -->
+  <div>
+    <details class="panel" open>
+      <summary>Account details <span class="chev">▸</span></summary>
+      <div class="panel-body">
+        <div class="nss-only">
+          <label for="nssVariant">NSS version <span class="hint">the two versions had different rate histories</span></label>
+          <select id="nssVariant">
+            <option value="87">NSS-87 (opened from 1987)</option>
+            <option value="92">NSS-92 (opened from Dec 1992)</option>
+          </select>
+        </div>
+
+        <div class="ledger-only">
+          <label for="openingDate">Account opening date</label>
+          <input type="date" id="openingDate">
+
+          <div class="row2">
+            <div>
+              <label for="openingBalance">Opening balance <span class="hint">if not starting from ₹0</span></label>
+              <input type="number" id="openingBalance" value="0" min="0" step="1">
+            </div>
+            <div>
+              <label for="openingBalanceDate">Balance as of <span class="hint">date of that balance</span></label>
+              <input type="date" id="openingBalanceDate">
+            </div>
+          </div>
+        </div>
+
+        <label for="calcEndDate">Calculate up to <span class="hint">usually today, or maturity</span></label>
+        <input type="date" id="calcEndDate">
+
+        <div class="ledger-only">
+          <label for="cutoffDay">Interest cutoff day <span class="hint" id="cutoffHint">day of month before which a deposit earns interest for that month</span></label>
+          <input type="number" id="cutoffDay" value="5" min="1" max="28">
+        </div>
+      </div>
+    </details>
+
+    <details class="panel ledger-only" open>
+      <summary>Deposits &amp; withdrawals <span class="tag-count" id="txnCount">0</span></summary>
+      <div class="panel-body">
+        <div class="section-intro">Add every transaction as it actually happened — any date, any amount, any order.</div>
+        <table class="txn-table" id="txnTable">
+          <thead><tr>
+            <th class="col-date">Date</th><th class="col-type">Type</th><th class="col-amt">Amount (₹)</th><th class="col-del"></th>
+          </tr></thead>
+          <tbody id="txnBody"></tbody>
+        </table>
+        <div class="btn-row">
+          <button class="btn" id="addTxnBtn" type="button">+ Add row</button>
+          <button class="btn btn-ghost" id="loadExampleBtn" type="button">Load example</button>
+          <button class="btn btn-ghost" id="clearTxnBtn" type="button">Clear all</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel cert-only" open>
+      <summary>Certificates purchased <span class="tag-count" id="certCount">0</span></summary>
+      <div class="panel-body">
+        <div class="section-intro">One row per certificate. The rate in force on the purchase date is picked automatically and stays fixed for that certificate's whole life. Type a rate in the last column only to override it.</div>
+        <table class="txn-table" id="certTable">
+          <thead><tr>
+            <th class="col-date">Purchased</th><th class="col-amt">Amount (₹)</th><th class="col-rate">Rate %</th><th class="col-del"></th>
+          </tr></thead>
+          <tbody id="certBody"></tbody>
+        </table>
+        <div class="btn-row">
+          <button class="btn" id="addCertBtn" type="button">+ Add certificate</button>
+          <button class="btn btn-ghost" id="loadCertExampleBtn" type="button">Load example</button>
+          <button class="btn btn-ghost" id="clearCertBtn" type="button">Clear all</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary id="rateSummaryTitle">Interest rate history <span class="chev">▸</span></summary>
+      <div class="panel-body">
+        <div class="section-intro" id="rateIntro">Pre-filled with official rates. Edit or add rows for future quarters as they're announced.</div>
+        <div class="rate-scroll">
+          <table class="rate-table" id="rateTable">
+            <thead><tr><th>Effective from</th><th>Rate % p.a.</th><th></th></tr></thead>
+            <tbody id="rateBody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm" id="addRateBtn" type="button">+ Add rate</button>
+          <button class="btn btn-ghost btn-sm" id="resetRateBtn" type="button">Reset to official history</button>
+        </div>
+        <div class="rate-note" id="rateSourceNote"></div>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>Saved calculations <span class="tag-count" id="savedCount">0</span></summary>
+      <div class="panel-body">
+        <div class="section-intro">Saved inside this browser only (nothing is uploaded). Use Export to keep a backup file or move to another device.</div>
+        <label for="saveName">Name this calculation</label>
+        <input type="text" id="saveName" maxlength="80" placeholder="e.g. Aanya SSY – FY 2025-26">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="saveBtn" type="button">Save current</button>
+          <button class="btn" id="exportBtn" type="button">Export</button>
+          <button class="btn" id="importBtn" type="button">Import</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- RIGHT: RESULTS -->
+  <div>
+    <div class="action-bar">
+      <button class="btn" id="saveBtn2" type="button">💾 Save</button>
+      <button class="btn btn-primary" id="printBtn" type="button">🖨 Print report</button>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="warnings" id="warnings"></div>
+
+    <div class="ledger ledger-only" id="ledgerBlock">
+      <div class="ledger-head"><h2 id="ledgerTitle">Year-by-year ledger</h2><span class="tiny">Click a year to see the month-by-month working</span></div>
+      <div style="overflow-x:auto;">
+        <table class="fy-table" id="fyTable">
+          <thead>
+            <tr>
+              <th>Financial year</th><th>Opening</th><th>Deposits</th><th>Withdrawals</th><th>Interest</th><th>Closing balance</th>
+            </tr>
+          </thead>
+          <tbody id="fyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ledger cert-only" id="certBlock">
+      <div class="ledger-head"><h2>Certificate-wise schedule</h2><span class="tiny">Click a certificate to see its year-by-year interest</span></div>
+      <div style="overflow-x:auto;">
+        <table class="fy-table" id="certResultTable">
+          <thead>
+            <tr>
+              <th>Purchased</th><th>Amount</th><th>Rate</th><th>Compounding</th><th>Matures on</th><th>Maturity value</th><th>Value on calc date</th>
+            </tr>
+          </thead>
+          <tbody id="certResultBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <h2 id="chartTitle">Balance growth</h2>
+      <svg id="chart" width="100%" viewBox="0 0 900 260" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Balance growth chart"></svg>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">
+  <p id="methodNote"></p>
+  <p><b>Rates are historical research, not live data.</b> Rates are compiled from Ministry of Finance / Department of Economic Affairs notifications and India Post rate tables, cross-checked against public trackers. Always confirm against your own passbook or the official India Post / bank statement before relying on this for a real decision. Where a rate changed in the middle of a month, the rate in force on the 1st of that month is applied for the whole month. Month-wise interest is shown to the paisa and the yearly total is rounded to the nearest rupee when credited, which can differ by ₹1 from a passbook. This tool does not send your data anywhere — everything runs locally in your browser.</p>
+</footer>
+
+<div id="printReport" aria-hidden="true"></div>
+
+<script>
+/* ============================= DATA ============================= */
+const RATE_HISTORY = {
+  PPF: [
+    ['1968-04-01',4.8],['1970-04-01',5.0],['1973-04-01',5.3],['1974-04-01',5.8],['1974-08-01',7.0],
+    ['1977-04-01',7.5],['1980-04-01',8.0],['1981-04-01',8.5],['1983-04-01',9.0],['1984-04-01',9.5],
+    ['1985-04-01',10.0],['1986-04-01',12.0],['2000-01-15',11.0],['2001-03-01',9.5],['2002-03-01',9.0],
+    ['2003-03-01',8.0],['2011-12-01',8.6],['2012-04-01',8.8],['2013-04-01',8.7],
+    ['2016-04-01',8.1],['2016-10-01',8.0],['2017-04-01',7.9],['2017-07-01',7.8],
+    ['2018-01-01',7.6],['2018-10-01',8.0],['2019-07-01',7.9],['2020-04-01',7.1]
+  ],
+  SSY: [
+    ['2015-01-01',9.1],['2015-04-01',9.2],['2016-04-01',8.6],['2016-10-01',8.5],
+    ['2017-04-01',8.4],['2017-07-01',8.3],['2018-01-01',8.1],['2018-10-01',8.5],
+    ['2019-07-01',8.4],['2020-04-01',7.6],['2023-04-01',8.0],['2024-01-01',8.2]
+  ],
+  SB: [
+    ['1968-04-01',3.5],['1971-01-01',4.0],['1974-04-01',5.0],['1979-10-01',5.5],
+    ['1999-01-01',4.5],['2001-03-01',3.5],['2011-12-01',4.0]
+  ],
+  NSS87: [
+    ['1987-04-01',11.0],['2002-03-01',8.5],['2003-03-01',7.5],['2024-10-01',0]
+  ],
+  NSS92: [
+    ['1992-12-16',11.0],['2000-01-15',10.5],['2001-03-01',9.0],['2002-03-01',8.5],['2003-03-01',7.5],['2024-10-01',0]
+  ],
+  NSC: [
+    ['1989-05-08',12.0],['1999-01-01',11.5],['2000-01-15',11.0],['2001-03-01',9.5],['2002-03-01',9.0],
+    ['2003-03-01',8.0],['2011-12-01',8.4],['2012-04-01',8.6],['2013-04-01',8.5],
+    ['2016-04-01',8.1],['2016-10-01',8.0],['2017-04-01',7.9],['2017-07-01',7.8],
+    ['2018-01-01',7.6],['2018-10-01',8.0],['2019-07-01',7.9],['2020-04-01',6.8],
+    ['2023-01-01',7.0],['2023-04-01',7.7]
+  ]
+};
+
+const SCHEME_CONFIG = {
+  PPF: { mode:'ledger', name:'Public Provident Fund', short:'PPF', cutoffDay:5, minAnnual:500, maxAnnual:150000, tenureYears:15,
+    cutoffHint:'PPF: deposit by the 5th to earn interest for that month',
+    methodNote:'<b>How this ledger calculates interest:</b> PPF interest is worked out every month on the <b>lowest balance between the close of the 5th and the last day of the month</b>, at the rate in force that month. The interest is added to the account only once a year, on 31 March, so it compounds annually even though it accrues monthly. A deposit made after the 5th earns nothing for that month and starts earning from the next month.',
+    sourceNote:'PPF rates: Ministry of Finance notifications (via NSI / India Post rate tables). Unchanged at 7.1% p.a. since April 2020, including October–December 2026. Rates before 1986 are less consistently documented — published tables disagree on 1984-85 (9% vs 9.5%) — so treat them as indicative. Annual deposit limit shown is the current ₹1.5 lakh.' },
+  SSY: { mode:'ledger', name:'Sukanya Samriddhi Yojana', short:'SSY', cutoffDay:5, minAnnual:250, maxAnnual:150000, tenureYears:15, totalTenureYears:21,
+    cutoffHint:'SSY: deposit by the 5th to earn interest for that month',
+    methodNote:'<b>How this ledger calculates interest:</b> SSY interest is worked out every month on the <b>lowest balance between the close of the 5th and the last day of the month</b>, and added to the account on 31 March each year (annual compounding). Deposits are accepted for 15 years from opening; the account matures at 21 years and keeps earning interest on the existing balance.',
+    sourceNote:'SSY rates: Ministry of Finance notifications; launched January 2015. All quarterly rates verified. Currently 8.2% p.a. (unchanged since January 2024, including October–December 2026). The interest rule is the 5th-of-month lowest balance.' },
+  SB: { mode:'ledger', name:'Post Office Savings Account', short:'Savings A/c', cutoffDay:10, minBalance:500,
+    cutoffHint:'Post Office Savings: balance after the 10th counts for that month',
+    methodNote:'<b>How this ledger calculates interest:</b> Post Office Savings Account interest is worked out every month on the <b>lowest balance between the close of the 10th and the last day of the month</b>, and credited once a year at the end of the financial year (31 March). Deposits made after the 10th earn from the following month. Private-bank savings accounts use their own daily or monthly rules — this model is for the India Post savings account.',
+    sourceNote:'Post Office Savings Account (POSB) rates from India Post rate tables: 3.5% (1968) → 4% (1971) → 5% (1974) → 5.5% (1979) → 4.5% (1999) → 3.5% (2001) → 4.0% from December 2011, unchanged through December 2026. Bank savings accounts (SBI etc.) are a different product with their own rates.' },
+  NSS: { mode:'ledger', name:'National Savings Scheme', short:'NSS', cutoffDay:10,
+    cutoffHint:'NSS: balance after the 10th counts for that month',
+    methodNote:'<b>How this ledger calculates interest:</b> NSS interest is worked out every month on the <b>lowest balance between the close of the 10th and the last day of the month</b>, and credited at the end of each year (31 March). NSS is closed to new deposits (since 2002); the Government has stopped paying interest on remaining balances from 1 October 2024.',
+    sourceNote:'NSS rates: India Post rate tables and the NSS Rules, 1992. NSS-87: 11% from 1987. NSS-92: 11% from Dec 1992, 10.5% from Jan 2000, 9% from Mar 2001. Both 8.5% from Mar 2002 and 7.5% from Mar 2003. Interest ended 30 Sep 2024 (shown as 0% afterwards). The published NSS-87 table skips March 2002–February 2003; 8.5% is assumed to match NSS-92. This is the least-documented scheme here, so cross-check with your passbook.' },
+  NSC: { mode:'cert', name:'National Savings Certificate (VIII Issue)', short:'NSC',
+    methodNote:'<b>How this calculator works:</b> each NSC earns the rate in force on its <b>purchase date</b>, fixed for the whole term. Interest compounds <b>annually</b> for certificates bought on or after 1 April 2016, and <b>half-yearly</b> before that. Term is 5 years (6 years for certificates bought before 1 December 2011). Interest is paid only at maturity, but each year\'s accrued interest is treated as reinvested.',
+    sourceNote:'NSC VIII Issue rates by purchase date, from India Post rate tables and Department of Economic Affairs notifications. Currently 7.7% (unchanged since April 2023, including October–December 2026). The 10-year NSC IX Issue was discontinued in December 2015 and is not modelled. The change from 6-year to 5-year term on 1 Dec 2011 and the half-yearly → annual compounding switch on 1 Apr 2016 are applied automatically.' }
+};
+
+const STORE_KEY = 'indiaSavingsCalc.v1';
+const THEME_KEY = 'indiaSavingsCalc.theme';
+
+let currentScheme = 'SSY';
+let nssVariant = '87';
+let txnRows = [];   // {id,date,type,amount,note}
+let rateRows = [];  // {id,date,rate}
+let certRows = [];  // {id,date,amount,rate,note}
+let txnIdSeq=1, rateIdSeq=1, certIdSeq=1;
+let lastCalc = null;
+let memStore = null;     // fallback if browser storage is blocked
+let storageOK = true;
+
+/* ============================= HELPERS ============================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtINR = n => (n<0?'−':'') + '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
+const fmtINR2 = n => (n<0?'−':'') + '₹' + Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toDate = s => { if(!s) return null; const [y,m,d]=s.split('-').map(Number); if(!y||!m||!d) return null; return new Date(y,m-1,d); };
+const isoOf = d => { const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+const fmtDate = d => d ? d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const lastDayOfMonth = (y,m) => new Date(y,m+1,0);
+const fyStartYearOf = d => { const m=d.getMonth(); const y=d.getFullYear(); return m>=3? y : y-1; };
+const fyLabel = fy => `FY ${fy}-${String(fy+1).slice(2)}`;
+const monShort = (y,mi) => new Date(y,mi,1).toLocaleString('en-IN',{month:'short'});
+function addMonths(d,n){
+  const t = new Date(d.getFullYear(), d.getMonth()+n, 1);
+  const ld = lastDayOfMonth(t.getFullYear(), t.getMonth()).getDate();
+  return new Date(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), ld));
+}
+function rateKey(){ return currentScheme==='NSS' ? 'NSS'+nssVariant : currentScheme; }
+function cfgNow(){
+  const c = SCHEME_CONFIG[currentScheme];
+  if(currentScheme==='NSS') return Object.assign({}, c, {name:`National Savings Scheme (NSS-${nssVariant})`});
+  return c;
+}
+function generateFyMonths(fyStartYear){
+  const seq=[3,4,5,6,7,8,9,10,11,0,1,2];
+  return seq.map(mi=>{
+    const y = mi>=3 ? fyStartYear : fyStartYear+1;
+    return { mi, y, monthStart:new Date(y,mi,1), monthEnd:lastDayOfMonth(y,mi) };
+  });
+}
+function getRate(rateTable, date){
+  let rate = rateTable.length? rateTable[0].rate : 0;
+  for(const r of rateTable){ if(r.date<=date) rate=r.rate; else break; }
+  return rate;
+}
+function lastMonthEndISO(){ const t=new Date(); return isoOf(new Date(t.getFullYear(), t.getMonth(), 0)); }
+
+/* ============================= ENGINE: LEDGER SCHEMES ============================= */
+function computeLedger({openingDate, openingBalance, openingBalanceDate, transactions, rateTable, cutoffDay, calcEndDate}){
+  let allTxns = [];
+  if(openingBalance > 0) {
+    allTxns.push({date: (openingBalanceDate || openingDate), amount: openingBalance, note: 'Opening balance', type: 'opening'});
+  }
+  allTxns = allTxns.concat(transactions.map(t=>({
+    date: t.date,
+    amount: t.type === 'withdrawal' ? -Math.abs(t.amount) : Math.abs(t.amount),
+    note: t.note, type: t.type
+  })))
+  .filter(t => t.date && t.amount)
+  .sort((a, b) => a.date - b.date);
+
+  if(!openingDate || !calcEndDate || calcEndDate < openingDate) return {results: [], allTxns, negativeOn:null};
+
+  const startFy = fyStartYearOf(openingDate);
+  const endFy = fyStartYearOf(calcEndDate);
+  const sortedRates = rateTable.slice().sort((a, b) => a.date - b.date);
+
+  let runningBalance = 0;
+  let negativeOn = null;
+  const results = [];
+  let txnIdx = 0;
+  const apply = t => {
+    runningBalance += t.amount;
+    if(runningBalance < -0.005 && !negativeOn) negativeOn = t.date;
+  };
+
+  for(let fy = startFy; fy <= endFy; fy++) {
+    const fyOpening = runningBalance;
+    let fyDeposits = 0, fyWithdrawals = 0, fyInterest = 0;
+    const months = generateFyMonths(fy);
+    const monthDetails = [];
+    let reachedEnd = false;
+    const track = t => { if(t.amount > 0) fyDeposits += t.amount; else fyWithdrawals += Math.abs(t.amount); };
+
+    for(const m of months) {
+      if(m.monthStart > calcEndDate) { reachedEnd = true; break; }
+
+      const windowEnd = m.monthEnd < calcEndDate ? m.monthEnd : calcEndDate;
+      const partial = m.monthEnd > calcEndDate;
+      const actualCutoffDay = Math.min(cutoffDay, m.monthEnd.getDate());
+      const cutoffDate = new Date(m.y, m.mi, actualCutoffDay);
+
+      // 1. everything up to and including the cutoff day
+      while(txnIdx < allTxns.length && allTxns[txnIdx].date <= cutoffDate && allTxns[txnIdx].date <= calcEndDate) {
+        apply(allTxns[txnIdx]); track(allTxns[txnIdx]); txnIdx++;
+      }
+      // 2. lowest balance from the cutoff to month end
+      let minBal = runningBalance;
+      while(txnIdx < allTxns.length && allTxns[txnIdx].date <= windowEnd) {
+        apply(allTxns[txnIdx]); track(allTxns[txnIdx]); txnIdx++;
+        if(runningBalance < minBal) minBal = runningBalance;
+      }
+
+      const interestBearingBalance = Math.max(0, minBal);
+      const rate = getRate(sortedRates, m.monthStart);
+      const monthInterest = partial ? 0 : interestBearingBalance * (rate / 100 / 12);
+      fyInterest += monthInterest;
+
+      monthDetails.push({
+        label: `${monShort(m.y, m.mi)} ${m.y}`, monthEnd: m.monthEnd,
+        minBal: interestBearingBalance, rate, monthInterest, partial, cumulative: fyInterest
+      });
+
+      if(partial || windowEnd.getTime() === calcEndDate.getTime()) { reachedEnd = true; break; }
+    }
+
+    fyInterest = Math.round(fyInterest);
+    runningBalance = fyOpening + fyDeposits - fyWithdrawals + fyInterest;
+    const creditDate = new Date(fy+1, 2, 31);
+
+    results.push({
+      fy, fyOpening, fyDeposits, fyWithdrawals, fyInterest,
+      closing: runningBalance, monthDetails,
+      credited: creditDate <= calcEndDate, creditDate
+    });
+    if(reachedEnd) break;
+  }
+  return {results, allTxns, negativeOn};
+}
+
+/* ============================= ENGINE: NSC ============================= */
+const NSC_ANNUAL_FROM = new Date(2016,3,1);
+const NSC_FIVE_YEAR_FROM = new Date(2011,11,1);
+
+function buildCert(row, sortedRates){
+  const date = toDate(row.date);
+  const amount = Number(row.amount);
+  if(!date || !(amount>0)) return null;
+  const auto = getRate(sortedRates, date);
+  const hasOverride = row.rate!=='' && row.rate!=null && !isNaN(Number(row.rate));
+  const rate = hasOverride ? Number(row.rate) : auto;
+  const half = date < NSC_ANNUAL_FROM;
+  const years = date < NSC_FIVE_YEAR_FROM ? 6 : 5;
+  const ppy = half ? 2 : 1;
+  const monthsPer = 12/ppy;
+  const periods = years*ppy;
+  const sched = [];
+  let val = amount;
+  for(let k=1;k<=periods;k++){
+    const start = addMonths(date,(k-1)*monthsPer), end = addMonths(date,k*monthsPer);
+    const next = val*(1+rate/100/ppy);
+    sched.push({k,start,end,open:val,interest:next-val,close:next});
+    val = next;
+  }
+  const maturityValue = Math.round(val);
+  const maturityDate = addMonths(date, years*12);
+  const yearly = [];
+  for(let y=1;y<=years;y++){
+    const first = sched[(y-1)*ppy], last = sched[y*ppy-1];
+    const close = (y===years) ? maturityValue : last.close;
+    yearly.push({y, start:first.start, end:last.end, open:first.open, close, interest:close-first.open});
+  }
+  const cert = {row, date, amount, rate, auto, hasOverride, half, years, ppy, sched, yearly, maturityValue, maturityDate};
+  cert.valueAt = d => {
+    if(d < date) return 0;
+    if(d >= maturityDate) return maturityValue;
+    for(const p of sched){
+      if(d >= p.start && d < p.end){
+        const frac = (d - p.start)/(p.end - p.start);
+        return p.open + p.interest*frac;
+      }
+    }
+    return amount;
+  };
+  return cert;
+}
+
+/* ============================= DEFAULT ROWS ============================= */
+function schemeDefaults(scheme){
+  switch(scheme){
+    case 'PPF': return {openingDate:'2020-04-03', calcEnd:'2022-03-31'};
+    case 'SSY': return {openingDate:'2023-04-05', calcEnd:'2025-12-31'};
+    case 'SB':  return {openingDate:'2022-04-01', calcEnd:'2025-03-31'};
+    case 'NSS': return {openingDate: nssVariant==='87' ? '1995-04-01' : '1996-04-01', calcEnd:'2025-03-31'};
+    case 'NSC': return {openingDate:'', calcEnd:lastMonthEndISO()};
+  }
+}
+function loadDefaultRates(){
+  rateRows = RATE_HISTORY[rateKey()].map(([d,r])=>({id:rateIdSeq++, date:d, rate:r}));
+}
+function loadExampleTxns(scheme){
+  const t = (date,type,amount,note='')=>({id:txnIdSeq++, date, type, amount, note});
+  if (scheme === 'SSY') {
+    txnRows = [
+      t('2023-04-05','deposit',10000,'Initial Deposit'), t('2023-05-09','deposit',5000), t('2023-06-01','deposit',5000),
+      t('2023-08-02','deposit',10000), t('2023-12-02','deposit',7500), t('2023-12-05','deposit',6000),
+      t('2023-12-14','deposit',4500), t('2024-01-01','deposit',7000)
+    ];
+  } else if (scheme === 'PPF') {
+    txnRows = [
+      t('2020-04-03','deposit',50000,'Opening deposit'), t('2020-07-22','deposit',25000,'Bonus, deposited mid-year'),
+      t('2020-12-01','deposit',20000,'Year-end top-up'), t('2021-04-10','deposit',60000,'Deposited after the 5th — check the interest lag'),
+      t('2021-09-15','deposit',15000), t('2022-02-05','deposit',40000)
+    ];
+  } else if (scheme === 'SB') {
+    txnRows = [
+      t('2022-04-04','deposit',10000,'Opening deposit'), t('2022-06-15','deposit',5000), t('2022-09-09','deposit',2500),
+      t('2022-12-20','withdrawal',3000,'Withdrawal'), t('2023-05-08','deposit',8000)
+    ];
+  } else if (scheme === 'NSS') {
+    txnRows = [
+      t('1995-04-05','deposit',20000,'Opening deposit'), t('1996-03-08','deposit',15000), t('1997-07-21','deposit',25000),
+      t('2005-05-12','withdrawal',10000,'Partial withdrawal')
+    ];
+  } else { txnRows = []; }
+}
+function loadExampleCerts(){
+  const c = (date,amount,note='')=>({id:certIdSeq++, date, amount, rate:'', note});
+  certRows = [ c('2018-10-15',25000,'Bought at the Oct 2018 rate'), c('2021-06-10',50000), c('2024-03-20',100000) ];
+}
+
+/* ============================= RENDER: CONFIG PANELS ============================= */
+function renderTxnTable(){
+  const body = $('txnBody');
+  body.innerHTML='';
+  txnRows.sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  txnRows.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.className='main-row';
+    tr.innerHTML = `
+      <td class="col-date"><input type="date" data-f="date" value="${esc(row.date||'')}" aria-label="Transaction date"></td>
+      <td class="col-type"><select data-f="type" aria-label="Type">
+        <option value="deposit" ${row.type==='deposit'?'selected':''}>Deposit</option>
+        <option value="withdrawal" ${row.type==='withdrawal'?'selected':''}>Withdrawal</option>
+      </select></td>
+      <td class="col-amt"><input type="number" min="0" step="1" data-f="amount" value="${esc(row.amount||'')}" aria-label="Amount"></td>
+      <td class="col-del"><button class="btn btn-ghost btn-sm" data-del="1" title="Remove" type="button">✕</button></td>`;
+    const nr=document.createElement('tr');
+    nr.className='note-row';
+    nr.innerHTML = `<td colspan="4"><input type="text" data-f="note" value="${esc(row.note||'')}" placeholder="note (optional)" aria-label="Note"></td>`;
+    [tr,nr].forEach(r=>r.querySelectorAll('[data-f]').forEach(el=>{
+      const ev = (el.type==='number'||el.type==='text') ? 'input' : 'change';
+      el.addEventListener(ev, ()=>{ row[el.dataset.f] = el.type==='number'? Number(el.value): el.value; recalc(); });
+    }));
+    tr.querySelector('[data-del]').addEventListener('click', ()=>{ txnRows = txnRows.filter(r=>r.id!==row.id); renderTxnTable(); recalc(); });
+    body.appendChild(tr); body.appendChild(nr);
+  });
+  $('txnCount').textContent = txnRows.length;
+}
+function renderCertTable(){
+  const body = $('certBody');
+  body.innerHTML='';
+  certRows.sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  certRows.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.className='main-row';
+    tr.innerHTML = `
+      <td class="col-date"><input type="date" data-f="date" value="${esc(row.date||'')}" aria-label="Purchase date"></td>
+      <td class="col-amt"><input type="number" min="0" step="100" data-f="amount" value="${esc(row.amount||'')}" aria-label="Amount"></td>
+      <td class="col-rate"><input type="number" min="0" step="0.05" data-f="rate" value="${esc(row.rate)}" placeholder="auto" aria-label="Rate override"></td>
+      <td class="col-del"><button class="btn btn-ghost btn-sm" data-del="1" title="Remove" type="button">✕</button></td>`;
+    const nr=document.createElement('tr');
+    nr.className='note-row';
+    nr.innerHTML = `<td colspan="4"><input type="text" data-f="note" value="${esc(row.note||'')}" placeholder="note (optional)" aria-label="Note"></td>`;
+    [tr,nr].forEach(r=>r.querySelectorAll('[data-f]').forEach(el=>{
+      const ev = (el.type==='number'||el.type==='text') ? 'input' : 'change';
+      el.addEventListener(ev, ()=>{
+        const f = el.dataset.f;
+        if(f==='amount') row[f] = Number(el.value);
+        else if(f==='rate') row[f] = el.value==='' ? '' : Number(el.value);
+        else row[f] = el.value;
+        recalc();
+      });
+    }));
+    tr.querySelector('[data-del]').addEventListener('click', ()=>{ certRows = certRows.filter(r=>r.id!==row.id); renderCertTable(); recalc(); });
+    body.appendChild(tr); body.appendChild(nr);
+  });
+  $('certCount').textContent = certRows.length;
+}
+function renderRateTable(){
+  const body = $('rateBody');
+  body.innerHTML='';
+  rateRows.sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  rateRows.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="date" data-f="date" value="${esc(row.date||'')}" aria-label="Effective from"></td>
+      <td><input type="number" min="0" step="0.05" data-f="rate" value="${esc(row.rate)}" style="width:80px" aria-label="Rate"></td>
+      <td><button class="btn btn-ghost btn-sm" data-del="1" title="Remove" type="button">✕</button></td>`;
+    tr.querySelectorAll('[data-f]').forEach(el=>{
+      const ev = el.type==='number' ? 'input' : 'change';
+      el.addEventListener(ev, ()=>{ row[el.dataset.f]= el.dataset.f==='rate'? Number(el.value): el.value; recalc(); });
+    });
+    tr.querySelector('[data-del]').addEventListener('click', ()=>{ rateRows = rateRows.filter(r=>r.id!==row.id); renderRateTable(); recalc(); });
+    body.appendChild(tr);
+  });
+  $('rateSourceNote').textContent = SCHEME_CONFIG[currentScheme].sourceNote;
+  $('rateIntro').textContent = currentScheme==='NSC'
+    ? 'Rate for a certificate is the one in force on its purchase date (it never changes afterwards). Add rows for future quarters as they are announced.'
+    : 'Pre-filled with official rates. Edit or add rows for future quarters as they are announced. Changing a row recalculates immediately.';
+}
+
+/* ============================= WARNINGS ============================= */
+function collectWarnings(c){
+  const items=[]; const cfg=c.cfg;
+  if(c.mode==='ledger'){
+    c.results.forEach(r=>{
+      if(cfg.maxAnnual && r.fyDeposits > cfg.maxAnnual){
+        items.push({type:'warn', text:`${fyLabel(r.fy)}: deposits total ${fmtINR(r.fyDeposits)}, above the ₹${cfg.maxAnnual.toLocaleString('en-IN')} annual limit. Real accounts generally reject or refund the excess (${fmtINR(r.fyDeposits-cfg.maxAnnual)}) — this ledger still shows it for visibility, but it likely wouldn't earn interest in practice.`});
+      }
+      if(cfg.minAnnual && r.fyDeposits>0 && r.fyDeposits < cfg.minAnnual){
+        items.push({type:'warn', text:`${fyLabel(r.fy)}: only ${fmtINR(r.fyDeposits)} deposited, below the ₹${cfg.minAnnual} minimum — a ₹50 default penalty applies to reactivate the account for that year.`});
+      }
+      if(cfg.tenureYears && r.fyDeposits===0 && r.fy < fyStartYearOf(c.openingDate)+cfg.tenureYears){
+        items.push({type:'info', text:`${fyLabel(r.fy)}: no deposit recorded. If this wasn't intentional, the account will need a penalty payment to stay regular.`});
+      }
+      if(cfg.minBalance && r.credited && r.closing < cfg.minBalance){
+        items.push({type:'info', text:`${fyLabel(r.fy)}: closing balance ${fmtINR(r.closing)} is below the ₹${cfg.minBalance} minimum — India Post may charge a ₹50 maintenance fee (not deducted here).`});
+      }
+    });
+    if(cfg.totalTenureYears){
+      const lastDepositFy = fyStartYearOf(c.openingDate)+cfg.tenureYears;
+      const late = c.results.filter(r=>r.fy>=lastDepositFy && r.fyDeposits>0);
+      if(late.length) items.push({type:'warn', text:`Deposits recorded in ${late.map(r=>fyLabel(r.fy)).join(', ')} — SSY only accepts contributions for the first ${cfg.tenureYears} years from account opening. Later years still earn interest on the existing balance, but new deposits generally aren't accepted.`});
+    }
+    if(c.negativeOn) items.push({type:'warn', text:`Withdrawals exceed the balance on ${fmtDate(c.negativeOn)} — check the dates and amounts. Interest is only calculated on positive balances.`});
+    const firstRate = c.rateTable.length ? c.rateTable.slice().sort((a,b)=>a.date-b.date)[0].date : null;
+    if(firstRate && c.openingDate < firstRate) items.push({type:'info', text:`The rate table starts on ${fmtDate(firstRate)}; months before that use the first available rate.`});
+    if(currentScheme==='NSS' && c.calcEndDate >= new Date(2024,9,1)) items.push({type:'info', text:'NSS balances stopped earning interest from 1 October 2024, so months after September 2024 show 0% in this ledger.'});
+    if(c.results.length && !c.results[c.results.length-1].credited) items.push({type:'info', text:`${fyLabel(c.results[c.results.length-1].fy)} is still in progress: the interest shown is accrued up to the last completed month and will be credited on 31 March. A part-completed month earns nothing until it ends.`});
+  } else {
+    const firstRate = c.rateTable.length ? c.rateTable[0].date : null;
+    c.certs.forEach(ct=>{
+      if(firstRate && ct.date < firstRate) items.push({type:'warn', text:`Certificate bought ${fmtDate(ct.date)} is before NSC VIII Issue rates begin (${fmtDate(firstRate)}) — the first available rate was used.`});
+      if(ct.amount < 1000) items.push({type:'warn', text:`Certificate bought ${fmtDate(ct.date)} is for ${fmtINR(ct.amount)} — the minimum NSC purchase is ₹1,000 (in multiples of ₹100).`});
+      if(ct.date > c.calcEndDate) items.push({type:'info', text:`Certificate bought ${fmtDate(ct.date)} is after the calculation date, so it is not counted yet.`});
+    });
+  }
+  return items;
+}
+function renderWarnings(c){
+  const items = collectWarnings(c);
+  c.warnings = items;
+  $('warnings').innerHTML = items.map(w=>`<div class="warn-item ${w.type==='info'?'info':''}"><span class="ico">${w.type==='info'?'ⓘ':'!'}</span><span>${esc(w.text)}</span></div>`).join('');
+}
+
+/* ============================= RENDER: RESULTS ============================= */
+function renderSummary(c){
+  const grid = $('summaryGrid');
+  if(c.mode==='ledger'){
+    const results=c.results;
+    const totalDeposits = results.reduce((s,r)=>s+r.fyDeposits,0);
+    const totalWithdrawals = results.reduce((s,r)=>s+r.fyWithdrawals,0);
+    const totalInterest = results.reduce((s,r)=>s+r.fyInterest,0);
+    const closing = results.length? results[results.length-1].closing : 0;
+    c.totals = {totalDeposits,totalWithdrawals,totalInterest,closing};
+    grid.innerHTML = `
+      <div class="stat-card deposit"><div class="eyebrow">Total deposited</div><div class="value">${fmtINR(totalDeposits)}</div><div class="sub">across ${results.length} financial year${results.length!==1?'s':''}${c.openingBalance>0?' (incl. opening balance)':''}</div></div>
+      <div class="stat-card withdraw"><div class="eyebrow">Total withdrawn</div><div class="value">${fmtINR(totalWithdrawals)}</div><div class="sub">${totalWithdrawals? 'partial withdrawals' : 'none recorded'}</div></div>
+      <div class="stat-card interest"><div class="eyebrow">Interest earned</div><div class="value">${fmtINR(totalInterest)}</div><div class="sub">compounded annually</div></div>
+      <div class="stat-card"><div class="eyebrow">Balance as of calc date</div><div class="value">${fmtINR(closing)}</div><div class="sub">${esc(c.cfg.name)}</div></div>`;
+  } else {
+    const live = c.certs.filter(x=>x.date<=c.calcEndDate);
+    const invested = live.reduce((s,x)=>s+x.amount,0);
+    const value = live.reduce((s,x)=>s+x.valueAt(c.calcEndDate),0);
+    const maturity = live.reduce((s,x)=>s+x.maturityValue,0);
+    c.totals = {invested, value, interest:value-invested, maturity, count:live.length};
+    grid.innerHTML = `
+      <div class="stat-card deposit"><div class="eyebrow">Total invested</div><div class="value">${fmtINR(invested)}</div><div class="sub">${live.length} certificate${live.length!==1?'s':''}</div></div>
+      <div class="stat-card interest"><div class="eyebrow">Interest accrued</div><div class="value">${fmtINR(value-invested)}</div><div class="sub">up to ${fmtDate(c.calcEndDate)}</div></div>
+      <div class="stat-card"><div class="eyebrow">Value on calc date</div><div class="value">${fmtINR(value)}</div><div class="sub">principal + accrued interest</div></div>
+      <div class="stat-card"><div class="eyebrow">Total at maturity</div><div class="value">${fmtINR(maturity)}</div><div class="sub">all certificates, paid on maturity</div></div>`;
+  }
+}
+
+function renderFyTable(results){
+  const body = $('fyBody');
+  body.innerHTML='';
+  results.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.className='fy-row';
+    tr.tabIndex = 0;
+    tr.innerHTML = `
+      <td class="fy-label"><span class="fy-caret">▸</span>${fyLabel(r.fy)}<span class="stamp ${r.credited?'':'pending'}">${r.credited?'credited '+fmtDate(r.creditDate):'accrued · credits 31 Mar'}</span></td>
+      <td>${fmtINR(r.fyOpening)}</td>
+      <td>${fmtINR(r.fyDeposits)}</td>
+      <td>${r.fyWithdrawals? '−'+fmtINR(r.fyWithdrawals): '—'}</td>
+      <td>${fmtINR(r.fyInterest)}</td>
+      <td><b>${fmtINR(r.closing)}</b></td>`;
+    const detailTr = document.createElement('tr');
+    detailTr.className='month-detail-row';
+    detailTr.style.display='none';
+    const monthRows = r.monthDetails.map(m=>`
+      <tr class="${m.partial?'partial':''}"><td>${m.label}${m.partial?' (month not complete)':''}</td><td>${m.rate.toFixed(2)}%</td><td>${fmtINR2(m.minBal)}</td><td>${fmtINR2(m.monthInterest)}</td><td>${fmtINR2(m.cumulative)}</td></tr>`).join('');
+    detailTr.innerHTML = `<td colspan="6"><div class="month-detail">
+      <table><thead><tr><th>Month</th><th>Rate</th><th>Interest-bearing balance</th><th>Interest for month</th><th>Accrued in year</th></tr></thead>
+      <tbody>${monthRows}</tbody></table></div></td>`;
+    const toggle = ()=>{
+      const open = detailTr.style.display!=='none';
+      detailTr.style.display = open? 'none':'table-row';
+      tr.classList.toggle('open', !open);
+    };
+    tr.addEventListener('click', toggle);
+    tr.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } });
+    body.appendChild(tr);
+    body.appendChild(detailTr);
+  });
+}
+
+function renderCertTable2(c){
+  const body = $('certResultBody');
+  body.innerHTML='';
+  c.certs.forEach(ct=>{
+    const counted = ct.date <= c.calcEndDate;
+    const tr = document.createElement('tr');
+    tr.className='fy-row'; tr.tabIndex=0;
+    const status = !counted ? '<span class="stamp pending">not yet bought</span>' : (c.calcEndDate>=ct.maturityDate ? '<span class="stamp">matured</span>' : '');
+    tr.innerHTML = `
+      <td class="fy-label"><span class="fy-caret">▸</span>${fmtDate(ct.date)}${status}</td>
+      <td>${fmtINR(ct.amount)}</td>
+      <td>${ct.rate.toFixed(2)}%${ct.hasOverride?' *':''}</td>
+      <td>${ct.half?'Half-yearly':'Annual'} · ${ct.years} yr</td>
+      <td>${fmtDate(ct.maturityDate)}</td>
+      <td>${fmtINR(ct.maturityValue)}</td>
+      <td><b>${counted ? fmtINR(ct.valueAt(c.calcEndDate)) : '—'}</b></td>`;
+    const detailTr = document.createElement('tr');
+    detailTr.className='month-detail-row'; detailTr.style.display='none';
+    const rows = ct.yearly.map(y=>`<tr><td>Year ${y.y}</td><td>${fmtDate(y.start)} – ${fmtDate(new Date(y.end.getTime()-86400000))}</td><td>${fmtINR(y.open)}</td><td>${fmtINR(y.interest)}</td><td>${fmtINR(y.close)}</td></tr>`).join('');
+    detailTr.innerHTML = `<td colspan="7"><div class="month-detail">
+      <table><thead><tr><th>Year</th><th>Period</th><th>Opening value</th><th>Interest for year</th><th>Value at year end</th></tr></thead><tbody>${rows}</tbody></table></div></td>`;
+    const toggle = ()=>{ const open = detailTr.style.display!=='none'; detailTr.style.display = open?'none':'table-row'; tr.classList.toggle('open',!open); };
+    tr.addEventListener('click', toggle);
+    tr.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } });
+    body.appendChild(tr); body.appendChild(detailTr);
+  });
+  if(!c.certs.length) body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-faint);font-family:Inter">Add a certificate to see its schedule.</td></tr>';
+}
+
+function renderChart(points){
+  const svg = $('chart');
+  const W=900,H=260,padL=64,padR=20,padT=20,padB=34;
+  if(!points.length){ svg.innerHTML=''; return; }
+  const max = Math.max(...points.map(r=>r.value), 1);
+  const n = points.length;
+  const x = i => padL + (n<=1? 0 : (i*(W-padL-padR)/(n-1)));
+  const y = v => H-padB - (v/max)*(H-padT-padB);
+  let gridLines='', gridLabels='';
+  for(let g=0; g<=4; g++){
+    const val = max*g/4;
+    const yy = y(val);
+    gridLines += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" style="stroke:var(--paper-line)" stroke-width="1"/>`;
+    gridLabels += `<text x="${padL-8}" y="${yy+4}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" style="fill:var(--ink-faint)">${val>=100000? (val/100000).toFixed(1)+'L' : (val>=1000 ? Math.round(val/1000)+'k' : Math.round(val))}</text>`;
+  }
+  const pts = points.map((r,i)=>`${x(i)},${y(r.value)}`).join(' ');
+  const area = `${padL},${y(0)} ${pts} ${x(n-1)},${y(0)}`;
+  const dots = points.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.value)}" r="3.4" style="fill:var(--gold)"/>`).join('');
+  const step = Math.max(1, Math.ceil(n/16));
+  const labels = points.map((r,i)=> (i%step===0 || i===n-1) ? `<text x="${x(i)}" y="${H-padB+18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" style="fill:var(--ink-soft)">${esc(r.label)}</text>` : '').join('');
+  svg.innerHTML = `
+    <polygon points="${area}" style="fill:var(--gold-soft)" opacity="0.7"/>
+    ${gridLines}${gridLabels}
+    <polyline points="${pts}" fill="none" style="stroke:var(--gold)" stroke-width="2.4"/>
+    ${dots}${labels}`;
+}
+
+/* ============================= MAIN RECALC ============================= */
+function recalc(){
+  const cfg = cfgNow();
+  const calcEndDate = toDate($('calcEndDate').value);
+  const rateTable = rateRows.filter(r=>r.date && r.rate!=='' && !isNaN(Number(r.rate))).map(r=>({date:toDate(r.date), rate:Number(r.rate)})).filter(r=>r.date).sort((a,b)=>a.date-b.date);
+
+  if(cfg.mode==='ledger'){
+    const openingDate = toDate($('openingDate').value);
+    const openingBalance = Number($('openingBalance').value)||0;
+    const openingBalanceDate = toDate($('openingBalanceDate').value) || openingDate;
+    const cutoffDay = Math.min(28, Math.max(1, Number($('cutoffDay').value)||cfg.cutoffDay));
+    if(!openingDate || !calcEndDate){ lastCalc=null; $('summaryGrid').innerHTML=''; $('warnings').innerHTML=''; $('fyBody').innerHTML=''; renderChart([]); return; }
+    const transactions = txnRows.filter(t=>t.date && t.amount).map(t=>({date:toDate(t.date), amount:Number(t.amount), type:t.type, note:t.note})).filter(t=>t.date);
+    const out = computeLedger({openingDate, openingBalance, openingBalanceDate, transactions, rateTable, cutoffDay, calcEndDate});
+    lastCalc = {mode:'ledger', scheme:currentScheme, cfg, openingDate, openingBalance, openingBalanceDate, calcEndDate, cutoffDay, rateTable, results:out.results, allTxns:out.allTxns, negativeOn:out.negativeOn};
+    renderSummary(lastCalc);
+    renderWarnings(lastCalc);
+    renderFyTable(lastCalc.results);
+    renderChart(lastCalc.results.map(r=>({label:"'"+String(r.fy+1).slice(2), value:r.closing})));
+    $('ledgerTitle').textContent = `${cfg.name} — year-by-year ledger`;
+    $('chartTitle').textContent = 'Balance growth';
+  } else {
+    if(!calcEndDate){ lastCalc=null; $('summaryGrid').innerHTML=''; $('warnings').innerHTML=''; $('certResultBody').innerHTML=''; renderChart([]); return; }
+    const certs = certRows.map(r=>buildCert(r, rateTable)).filter(Boolean);
+    lastCalc = {mode:'cert', scheme:currentScheme, cfg, calcEndDate, rateTable, certs};
+    renderSummary(lastCalc);
+    renderWarnings(lastCalc);
+    renderCertTable2(lastCalc);
+    // chart: combined value at each 31 March (and the calc date)
+    const pts=[];
+    const counted = certs.filter(c=>c.date<=calcEndDate);
+    if(counted.length){
+      const firstFy = Math.min(...counted.map(c=>fyStartYearOf(c.date)));
+      const endFy = fyStartYearOf(calcEndDate);
+      for(let fy=firstFy; fy<=endFy; fy++){
+        const d = new Date(fy+1,2,31) <= calcEndDate ? new Date(fy+1,2,31) : calcEndDate;
+        pts.push({label:"'"+String(fy+1).slice(2), value:counted.reduce((s,c)=>s+c.valueAt(d),0)});
+      }
+    }
+    renderChart(pts);
+    $('chartTitle').textContent = 'Combined certificate value over time';
+  }
+}
+
+/* ============================= SCHEME UI ============================= */
+function setupSchemeUI(){
+  const cfg = cfgNow();
+  document.body.dataset.scheme = currentScheme;
+  document.body.dataset.mode = cfg.mode;
+  document.querySelectorAll('#schemeSwitch button').forEach(b=>{
+    const on = b.dataset.scheme===currentScheme;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  $('nssVariant').value = nssVariant;
+  if(cfg.cutoffDay){ $('cutoffHint').textContent = cfg.cutoffHint; }
+  $('methodNote').innerHTML = cfg.methodNote;
+  $('rateSummaryTitle').innerHTML = (currentScheme==='NSC' ? 'Rate by purchase date' : 'Interest rate history') + ' <span class="chev">▸</span>';
+  document.title = `${cfg.short==='Savings A/c'?'Savings Account':cfg.short} Calculator — India small savings`;
+}
+function initScheme(scheme, resetData){
+  currentScheme = scheme;
+  const d = schemeDefaults(scheme);
+  if(resetData){
+    if(d.openingDate){ $('openingDate').value = d.openingDate; $('openingBalanceDate').value = d.openingDate; }
+    $('openingBalance').value = 0;
+    $('calcEndDate').value = d.calcEnd;
+    const cfg = cfgNow();
+    if(cfg.cutoffDay) $('cutoffDay').value = cfg.cutoffDay;
+    if(cfg.mode==='cert'){ loadExampleCerts(); renderCertTable(); }
+    else { loadExampleTxns(scheme); renderTxnTable(); }
+  }
+  setupSchemeUI();
+  loadDefaultRates();
+  renderRateTable();
+  recalc();
+}
+
+/* ============================= THEME ============================= */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = $('themeToggle');
+  btn.textContent = t==='dark' ? '☀️' : '🌙';
+  btn.title = t==='dark' ? 'Switch to day mode' : 'Switch to night mode';
+}
+$('themeToggle').addEventListener('click', ()=>{
+  const next = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+});
+
+/* ============================= SAVED CALCULATIONS (browser storage) ============================= */
+function loadStore(){
+  try{ const raw = localStorage.getItem(STORE_KEY); storageOK = true; return raw ? (JSON.parse(raw)||[]) : []; }
+  catch(e){ storageOK = false; return memStore || []; }
+}
+function writeStore(list){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(list)); storageOK = true; return true; }
+  catch(e){ memStore = list; storageOK = false; return false; }
+}
+function toast(msg, isErr){ const t=$('toast'); t.textContent=msg; t.className='toast'+(isErr?' err':''); }
+
+function getState(){
+  return {
+    scheme: currentScheme, nssVariant,
+    fields: {
+      openingDate: $('openingDate').value, openingBalance: $('openingBalance').value,
+      openingBalanceDate: $('openingBalanceDate').value, calcEndDate: $('calcEndDate').value, cutoffDay: $('cutoffDay').value
+    },
+    txns: txnRows.map(({date,type,amount,note})=>({date,type,amount,note})),
+    certs: certRows.map(({date,amount,rate,note})=>({date,amount,rate,note})),
+    rates: rateRows.map(({date,rate})=>({date,rate}))
+  };
+}
+function applyState(s){
+  if(!s || !SCHEME_CONFIG[s.scheme]) return;
+  currentScheme = s.scheme;
+  nssVariant = s.nssVariant==='92' ? '92' : '87';
+  const f = s.fields||{};
+  $('openingDate').value = f.openingDate||''; $('openingBalance').value = f.openingBalance||0;
+  $('openingBalanceDate').value = f.openingBalanceDate||''; $('calcEndDate').value = f.calcEndDate||'';
+  $('cutoffDay').value = f.cutoffDay || (SCHEME_CONFIG[currentScheme].cutoffDay||5);
+  txnRows = (s.txns||[]).map(t=>({id:txnIdSeq++, date:t.date, type:t.type==='withdrawal'?'withdrawal':'deposit', amount:Number(t.amount)||0, note:t.note||''}));
+  certRows = (s.certs||[]).map(t=>({id:certIdSeq++, date:t.date, amount:Number(t.amount)||0, rate:(t.rate===''||t.rate==null)?'':Number(t.rate), note:t.note||''}));
+  rateRows = (s.rates&&s.rates.length ? s.rates : RATE_HISTORY[rateKey()].map(([date,rate])=>({date,rate}))).map(r=>({id:rateIdSeq++, date:r.date, rate:Number(r.rate)}));
+  setupSchemeUI();
+  renderTxnTable(); renderCertTable(); renderRateTable(); recalc();
+}
+function summaryOf(c){
+  if(!c) return '';
+  if(c.mode==='ledger') return `Balance ${fmtINR(c.totals.closing)} on ${fmtDate(c.calcEndDate)}`;
+  return `Value ${fmtINR(c.totals.value)} on ${fmtDate(c.calcEndDate)}`;
+}
+function renderSaved(){
+  const list = loadStore().slice().sort((a,b)=>b.savedAt-a.savedAt);
+  $('savedCount').textContent = list.length;
+  const box = $('savedList');
+  if(!list.length){ box.innerHTML = '<div class="saved-empty">Nothing saved yet.</div>'; }
+  else {
+    box.innerHTML = list.map(it=>`
+      <div class="saved-item" data-id="${esc(it.id)}">
+        <div class="s-name"><span class="s-tag">${esc(it.tag||it.state.scheme)}</span>${esc(it.name)}</div>
+        <div class="s-meta">${esc(it.summary||'')} · saved ${esc(new Date(it.savedAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}))}</div>
+        <div class="s-actions">
+          <button class="btn btn-sm" data-act="load" type="button">Load</button>
+          <button class="btn btn-sm btn-ghost" data-act="del" type="button">Delete</button>
+        </div>
+      </div>`).join('');
+  }
+  if(!storageOK) toast('Browser storage is blocked here, so saves last only until you close this page. Use Export to keep a copy.', true);
+}
+function saveCurrent(){
+  if(!lastCalc){ toast('Fill in the account details first.', true); return; }
+  const cfg = cfgNow();
+  const nameInput = $('saveName');
+  const name = (nameInput.value.trim()) || `${cfg.short==='Savings A/c'?'Savings':cfg.short} – ${fmtDate(new Date())}`;
+  const list = loadStore();
+  list.push({ id: 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name, savedAt: Date.now(),
+              tag: currentScheme==='NSS' ? 'NSS-'+nssVariant : cfg.short, summary: summaryOf(lastCalc), state: getState() });
+  const ok = writeStore(list);
+  nameInput.value = '';
+  renderSaved();
+  toast(ok ? `Saved “${name}”.` : 'Saved for this session only (browser storage is blocked).', !ok);
+}
+$('saveBtn').addEventListener('click', saveCurrent);
+$('saveBtn2').addEventListener('click', ()=>{
+  const p = $('saveName').closest('details'); if(p) p.open = true;
+  $('saveName').scrollIntoView({behavior:'smooth', block:'center'});
+  $('saveName').focus();
+  toast('Give this calculation a name, then press “Save current”.');
+});
+$('savedList').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-act]'); if(!btn) return;
+  const id = btn.closest('.saved-item').dataset.id;
+  const list = loadStore();
+  const item = list.find(x=>x.id===id); if(!item) return;
+  if(btn.dataset.act==='load'){ applyState(item.state); toast(`Loaded “${item.name}”.`); }
+  else if(btn.dataset.act==='del'){
+    if(btn.dataset.armed!=='1'){
+      btn.dataset.armed='1'; btn.textContent='Sure? Click again';
+      setTimeout(()=>{ if(btn.isConnected){ btn.dataset.armed=''; btn.textContent='Delete'; } }, 3000);
+      return;
+    }
+    writeStore(list.filter(x=>x.id!==id)); renderSaved(); toast('Deleted.');
+  }
+});
+$('exportBtn').addEventListener('click', ()=>{
+  const list = loadStore();
+  if(!list.length){ toast('Nothing to export yet.', true); return; }
+  const blob = new Blob([JSON.stringify({app:'india-small-savings-calculator', version:1, items:list}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `savings-calculations-${isoOf(new Date())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast(`Exported ${list.length} calculation${list.length!==1?'s':''}.`);
+});
+$('importBtn').addEventListener('click', ()=> $('importFile').click());
+$('importFile').addEventListener('change', e=>{
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      const items = Array.isArray(data) ? data : data.items;
+      if(!Array.isArray(items)) throw new Error('bad format');
+      const clean = items.filter(it=>it && it.name && it.state && SCHEME_CONFIG[it.state.scheme]).map(it=>({
+        id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:String(it.name).slice(0,80),
+        savedAt:Number(it.savedAt)||Date.now(), tag:it.tag, summary:it.summary||'', state:it.state }));
+      if(!clean.length) throw new Error('empty');
+      writeStore(loadStore().concat(clean)); renderSaved(); toast(`Imported ${clean.length} calculation${clean.length!==1?'s':''}.`);
+    }catch(err){ toast('That file is not a valid export from this calculator.', true); }
+    $('importFile').value='';
+  };
+  reader.readAsText(file);
+});
+
+/* ============================= PRINT REPORT ============================= */
+function ratesInForce(c){
+  const rt = c.rateTable.slice().sort((a,b)=>a.date-b.date);
+  if(!rt.length) return [];
+  const from = c.mode==='ledger' ? c.openingDate : (c.certs.length ? new Date(Math.min(...c.certs.map(x=>x.date.getTime()))) : c.calcEndDate);
+  let startIdx = 0;
+  rt.forEach((r,i)=>{ if(r.date<=from) startIdx=i; });
+  const rows = [];
+  for(let i=startIdx;i<rt.length;i++){
+    if(rt[i].date > c.calcEndDate) break;
+    const next = rt[i+1];
+    rows.push({from:rt[i].date, to: next ? new Date(next.date.getTime()-86400000) : null, rate:rt[i].rate});
+  }
+  return rows;
+}
+function buildPrintReport(){
+  const box = $('printReport');
+  const c = lastCalc;
+  if(!c){ box.innerHTML = '<p>Enter the account details to generate a report.</p>'; return; }
+  const cfg = c.cfg;
+  const now = new Date();
+  const stamp = now.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  let h = `<div class="pr-head"><h1>${esc(cfg.name)}</h1><div class="pr-sub">Interest statement · calculated up to ${fmtDate(c.calcEndDate)} · generated ${esc(stamp)}</div></div>`;
+
+  if(c.mode==='ledger'){
+    const t = c.totals;
+    h += `<table class="pr-meta"><tr><td>Account opened</td><td>${fmtDate(c.openingDate)}</td><td>Calculated up to</td><td>${fmtDate(c.calcEndDate)}</td></tr>
+      <tr><td>Opening balance</td><td>${c.openingBalance>0 ? fmtINR2(c.openingBalance)+' as of '+fmtDate(c.openingBalanceDate) : 'Nil'}</td><td>Interest rule</td><td>Lowest balance after the ${c.cutoffDay}th, credited 31 March</td></tr></table>`;
+    h += `<div class="pr-grid">
+      <div class="pr-card"><div class="k">Total deposited</div><div class="v">${fmtINR(t.totalDeposits)}</div></div>
+      <div class="pr-card"><div class="k">Total withdrawn</div><div class="v">${fmtINR(t.totalWithdrawals)}</div></div>
+      <div class="pr-card"><div class="k">Interest earned</div><div class="v">${fmtINR(t.totalInterest)}</div></div>
+      <div class="pr-card"><div class="k">Balance on ${fmtDate(c.calcEndDate)}</div><div class="v">${fmtINR(t.closing)}</div></div></div>`;
+
+    // transactions
+    h += `<h2>Transactions</h2>`;
+    if(!c.allTxns.length) h += '<p>No transactions recorded.</p>';
+    else {
+      let run = 0;
+      h += `<table><thead><tr><th class="l">Date</th><th class="l">Type</th><th class="l">Note</th><th>Amount</th><th>Balance after</th></tr></thead><tbody>`;
+      c.allTxns.forEach(x=>{
+        const after = x.date > c.calcEndDate;
+        if(!after) run += x.amount;
+        const typ = x.type==='opening' ? 'Opening balance' : (x.amount<0 ? 'Withdrawal' : 'Deposit');
+        h += `<tr class="${after?'partial':''}"><td class="l">${fmtDate(x.date)}</td><td class="l">${typ}</td><td class="l">${esc(x.note||'')}${after?' (after calculation date — not counted)':''}</td><td>${x.amount<0?'−':''}${fmtINR2(Math.abs(x.amount))}</td><td>${after?'—':fmtINR2(run)}</td></tr>`;
+      });
+      h += `</tbody></table><div style="font-size:8pt;color:#555">Running balance excludes interest, which is added only on 31 March.</div>`;
+    }
+
+    // rates
+    const rr = ratesInForce(c);
+    h += `<h2>Interest rates applied</h2><table><thead><tr><th class="l">Effective from</th><th class="l">Until</th><th>Rate p.a.</th></tr></thead><tbody>`;
+    rr.forEach(r=>{ h += `<tr><td class="l">${fmtDate(r.from)}</td><td class="l">${r.to && r.to<=c.calcEndDate ? fmtDate(r.to) : 'Calculation date'}</td><td>${r.rate.toFixed(2)}%</td></tr>`; });
+    h += `</tbody></table>`;
+
+    // year ledger
+    h += `<h2>Year-by-year ledger</h2><table><thead><tr><th class="l">Financial year</th><th>Opening</th><th>Deposits</th><th>Withdrawals</th><th>Interest</th><th>Closing</th><th class="l">Interest credited on</th></tr></thead><tbody>`;
+    c.results.forEach(r=>{
+      h += `<tr><td class="l">${fyLabel(r.fy)}</td><td>${fmtINR(r.fyOpening)}</td><td>${fmtINR(r.fyDeposits)}</td><td>${r.fyWithdrawals?fmtINR(r.fyWithdrawals):'—'}</td><td>${fmtINR(r.fyInterest)}</td><td><b>${fmtINR(r.closing)}</b></td><td class="l">${r.credited?fmtDate(r.creditDate):'Accrued (credits '+fmtDate(r.creditDate)+')'}</td></tr>`;
+    });
+    h += `<tr class="total"><td class="l">Total</td><td></td><td>${fmtINR(t.totalDeposits)}</td><td>${fmtINR(t.totalWithdrawals)}</td><td>${fmtINR(t.totalInterest)}</td><td>${fmtINR(t.closing)}</td><td></td></tr></tbody></table>`;
+
+    // month-wise
+    h += `<h2>Month-by-month interest working</h2>`;
+    c.results.forEach(r=>{
+      h += `<div class="pr-fy"><h3>${fyLabel(r.fy)} — interest ${r.credited?'credited '+fmtDate(r.creditDate):'accrued, credits '+fmtDate(r.creditDate)}: ${fmtINR(r.fyInterest)}</h3>
+        <table><thead><tr><th class="l">Month</th><th>Rate</th><th>Lowest balance (after ${c.cutoffDay}th)</th><th>Interest for month</th><th>Accrued in year</th></tr></thead><tbody>`;
+      r.monthDetails.forEach(m=>{
+        h += `<tr class="${m.partial?'partial':''}"><td class="l">${m.label}${m.partial?' (month not complete)':''}</td><td>${m.rate.toFixed(2)}%</td><td>${fmtINR2(m.minBal)}</td><td>${fmtINR2(m.monthInterest)}</td><td>${fmtINR2(m.cumulative)}</td></tr>`;
+      });
+      h += `<tr class="total"><td class="l">Year total (rounded to rupee when credited)</td><td></td><td></td><td>${fmtINR(r.fyInterest)}</td><td></td></tr></tbody></table></div>`;
+    });
+  } else {
+    const t = c.totals;
+    h += `<table class="pr-meta"><tr><td>Calculated up to</td><td>${fmtDate(c.calcEndDate)}</td><td>Certificates</td><td>${t.count} counted</td></tr></table>`;
+    h += `<div class="pr-grid">
+      <div class="pr-card"><div class="k">Total invested</div><div class="v">${fmtINR(t.invested)}</div></div>
+      <div class="pr-card"><div class="k">Interest accrued</div><div class="v">${fmtINR(t.interest)}</div></div>
+      <div class="pr-card"><div class="k">Value on ${fmtDate(c.calcEndDate)}</div><div class="v">${fmtINR(t.value)}</div></div>
+      <div class="pr-card"><div class="k">Total at maturity</div><div class="v">${fmtINR(t.maturity)}</div></div></div>`;
+    h += `<h2>Certificates</h2><table><thead><tr><th class="l">Purchased</th><th>Amount</th><th>Rate</th><th class="l">Compounding</th><th class="l">Matures on</th><th>Maturity value</th><th>Value on calc date</th></tr></thead><tbody>`;
+    c.certs.forEach(ct=>{
+      const counted = ct.date<=c.calcEndDate;
+      h += `<tr class="${counted?'':'partial'}"><td class="l">${fmtDate(ct.date)}</td><td>${fmtINR(ct.amount)}</td><td>${ct.rate.toFixed(2)}%${ct.hasOverride?' *':''}</td><td class="l">${ct.half?'Half-yearly':'Annual'}, ${ct.years} yr</td><td class="l">${fmtDate(ct.maturityDate)}</td><td>${fmtINR(ct.maturityValue)}</td><td>${counted?fmtINR(ct.valueAt(c.calcEndDate)):'not yet bought'}</td></tr>`;
+    });
+    h += `<tr class="total"><td class="l">Total</td><td>${fmtINR(t.invested)}</td><td></td><td></td><td></td><td>${fmtINR(t.maturity)}</td><td>${fmtINR(t.value)}</td></tr></tbody></table>`;
+    if(c.certs.some(x=>x.hasOverride)) h += `<div style="font-size:8pt;color:#555">* rate entered manually instead of the historical rate.</div>`;
+    h += `<h2>Year-by-year interest for each certificate</h2>`;
+    c.certs.forEach(ct=>{
+      h += `<div class="pr-fy"><h3>Certificate bought ${fmtDate(ct.date)} — ${fmtINR(ct.amount)} at ${ct.rate.toFixed(2)}% (${ct.half?'half-yearly':'annual'} compounding)</h3>
+        <table><thead><tr><th class="l">Year</th><th class="l">Period</th><th>Opening value</th><th>Interest for year</th><th>Value at year end</th></tr></thead><tbody>`;
+      ct.yearly.forEach(y=>{
+        h += `<tr><td class="l">Year ${y.y}</td><td class="l">${fmtDate(y.start)} – ${fmtDate(new Date(y.end.getTime()-86400000))}</td><td>${fmtINR(y.open)}</td><td>${fmtINR(y.interest)}</td><td>${fmtINR(y.close)}</td></tr>`;
+      });
+      h += `</tbody></table></div>`;
+    });
+    const rr = ratesInForce(c);
+    h += `<h2>Rates by purchase date</h2><table><thead><tr><th class="l">Bought from</th><th class="l">Until</th><th>Rate p.a.</th></tr></thead><tbody>`;
+    rr.forEach(r=>{ h += `<tr><td class="l">${fmtDate(r.from)}</td><td class="l">${r.to ? fmtDate(r.to) : 'Present'}</td><td>${r.rate.toFixed(2)}%</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+
+  if(c.warnings && c.warnings.length){
+    h += `<h2>Notes &amp; warnings</h2>` + c.warnings.map(w=>`<div class="pr-warn">${esc(w.text)}</div>`).join('');
+  }
+  h += `<div class="pr-foot">${cfg.methodNote.replace(/<b>/g,'<b>')}<br><br>Rates are historical research compiled from Ministry of Finance / India Post notifications and are not live data. Confirm against your passbook or official statement. Month-wise interest is shown to the paisa; the yearly total is rounded to the nearest rupee when credited. Generated by the PPF, SSY &amp; Small Savings Calculator — computed locally in the browser.</div>`;
+  box.innerHTML = h;
+}
+$('printBtn').addEventListener('click', ()=>{ buildPrintReport(); window.print(); });
+window.addEventListener('beforeprint', buildPrintReport);
+
+/* ============================= EVENTS ============================= */
+$('schemeSwitch').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  const scheme = btn.dataset.scheme;
+  if(scheme===currentScheme) return;
+  initScheme(scheme, true);
+});
+$('nssVariant').addEventListener('change', e=>{
+  nssVariant = e.target.value;
+  const d = schemeDefaults('NSS');
+  $('openingDate').value = d.openingDate; $('openingBalanceDate').value = d.openingDate;
+  setupSchemeUI(); loadDefaultRates(); renderRateTable(); recalc();
+});
+$('addTxnBtn').addEventListener('click', ()=>{
+  txnRows.push({id:txnIdSeq++, date:isoOf(new Date()), type:'deposit', amount:'', note:''});
+  renderTxnTable();
+});
+$('clearTxnBtn').addEventListener('click', ()=>{ txnRows=[]; renderTxnTable(); recalc(); });
+$('loadExampleBtn').addEventListener('click', ()=>{ loadExampleTxns(currentScheme); renderTxnTable(); recalc(); });
+$('addCertBtn').addEventListener('click', ()=>{
+  certRows.push({id:certIdSeq++, date:isoOf(new Date()), amount:'', rate:'', note:''});
+  renderCertTable();
+});
+$('clearCertBtn').addEventListener('click', ()=>{ certRows=[]; renderCertTable(); recalc(); });
+$('loadCertExampleBtn').addEventListener('click', ()=>{ loadExampleCerts(); renderCertTable(); recalc(); });
+$('addRateBtn').addEventListener('click', ()=>{
+  rateRows.push({id:rateIdSeq++, date:isoOf(new Date()), rate: rateRows.length? rateRows[rateRows.length-1].rate : 7.1});
+  renderRateTable();
+});
+$('resetRateBtn').addEventListener('click', ()=>{ loadDefaultRates(); renderRateTable(); recalc(); });
+
+['openingDate','openingBalance','openingBalanceDate','calcEndDate','cutoffDay'].forEach(id=>{
+  $(id).addEventListener('change', recalc);
+  if($(id).type==='number') $(id).addEventListener('input', recalc);
+});
+
+/* ============================= BOOTSTRAP ============================= */
+(function(){
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light');
+  const d = schemeDefaults('SSY');
+  $('openingDate').value = d.openingDate;
+  $('openingBalanceDate').value = d.openingDate;
+  $('calcEndDate').value = d.calcEnd;
+  initScheme('SSY', true);
+  renderSaved();
+})();
+</script>
+</body>
+</html>
