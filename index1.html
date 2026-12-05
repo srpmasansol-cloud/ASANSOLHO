@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Nominal Roll | Asansol Head Post Office</title>
+<meta name="description" content="Digital Nominal Roll Management System - Asansol Head Post Office">
+<style>
+:root{--navy:#17365d;--navy2:#244a75;--ink:#1f2937;--muted:#64748b;--line:#dbe2ea;--bg:#f3f6fa;--white:#fff;--blue:#2563eb;--red:#b42318;--green:#18794e;--amber:#9a6700}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:6px;padding:9px 13px;background:var(--navy);color:white;font-weight:600}button.secondary{background:#e8eef5;color:var(--navy);border:1px solid #cbd5e1}button.danger{background:#b42318}button:disabled{opacity:.55;cursor:not-allowed}
+header{height:62px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}
+.brand{font-weight:700;font-size:16px}.brand small{display:block;font-size:11px;font-weight:400;color:#d5e2f0}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 62px)}
+nav{background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+nav button{width:100%;text-align:left;background:transparent;color:#334155;margin:2px 0;font-weight:500}
+nav button.active,nav button:hover{background:#eaf0f7;color:var(--navy)}
+main{padding:24px;min-width:0;max-width:1500px;width:100%;margin:auto}
+h1{font-size:23px;margin:0 0 5px;color:#142b49}h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:0 0 10px}
+.sub{color:var(--muted);margin-bottom:20px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:13px;margin:18px 0}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px;box-shadow:0 1px 2px #0f172a08}
+.metric{font-size:27px;font-weight:700;color:var(--navy);margin-top:5px}.muted{color:var(--muted)}.small{font-size:12px}
+.panel{margin:14px 0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+input,select,textarea{border:1px solid #cbd5e1;border-radius:6px;padding:9px;background:white;color:var(--ink);max-width:100%}
+input[type=date],input[type=month]{min-width:145px}input[type=search]{min-width:220px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#475569}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;background:white}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{background:#eef2f7;color:#334155;font-size:12px;white-space:nowrap}td{font-size:13px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px}
+.status{display:inline-block;border-radius:20px;padding:3px 8px;background:#edf2f7;font-size:11px;font-weight:700}
+.status.ok{background:#e5f5ec;color:#17663d}.status.warn{background:#fff4d6;color:#875d00}.status.bad{background:#fde8e7;color:#a21c16}
+.notice{padding:10px 12px;border-radius:7px;background:#eaf2fb;color:#244a75;margin:10px 0}.error{background:#fde8e7;color:#9b1c1c}.success{background:#e5f5ec;color:#17663d}
+.hidden{display:none!important}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:6px 9px;font-size:12px}
+#toast{position:fixed;bottom:18px;right:18px;z-index:20;padding:12px 16px;background:#142b49;color:white;border-radius:8px;display:none;max-width:360px}
+#login{max-width:520px;margin:8vh auto;padding:28px;background:white;border:1px solid var(--line);border-radius:12px}
+#login h1{margin-bottom:10px}.empty{text-align:center;padding:28px;color:var(--muted)}
+.assignment-select{min-width:210px;width:100%}.clflag{font-size:11px;color:var(--amber);font-weight:700;margin-left:5px}
+#printArea{display:none}
+@media(max-width:800px){#app{grid-template-columns:1fr}nav{display:flex;overflow:auto;padding:7px;border-right:0;border-bottom:1px solid var(--line)}nav button{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,minmax(130px,1fr))}main{padding:14px}.formgrid{grid-template-columns:1fr 1fr}header{padding:0 12px}}
+@media(max-width:480px){.formgrid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.brand{font-size:13px}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{background:white!important;color:#000!important;font-family:Arial,sans-serif}
+ header,nav,main,#toast,#login{display:none!important}
+ #app{display:block!important;min-height:0!important}
+ #printArea{display:block!important}
+ .print-page{page-break-after:always;break-after:page;position:relative;min-height:180mm}
+ .print-page:last-child{page-break-after:auto;break-after:auto}
+ .print-head{text-align:center;margin-bottom:7mm}
+ .print-head .dept{font-size:13px;font-weight:bold}
+ .print-head .office{font-size:17px;font-weight:bold;margin-top:3px}
+ .print-head .doc{font-size:15px;font-weight:bold;text-decoration:underline;margin-top:5px}
+ .print-head .date{font-size:13px;margin-top:4px}
+ .print-columns{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+ .print-columns table{font-size:11px;border:1px solid #000}
+ .print-columns th,.print-columns td{border:1px solid #000;padding:4px 5px;font-size:11px;color:#000;background:white}
+ .print-columns th{font-weight:bold}
+ .print-footer{font-size:10px;text-align:center;margin-top:5mm}
+ .signature{margin-top:12mm;display:flex;justify-content:flex-end}
+ .signature div{width:65mm;text-align:center;border-top:1px solid #000;padding-top:4px}
+ .page-no{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px}
+}
+</style>
+</head>
+<body>
+<header><div class="brand">DIGITAL NOMINAL ROLL <small>Asansol Head Post Office · Department of Posts</small></div><div class="row"><span id="userLabel" class="small"></span><button id="signOutBtn" class="secondary hidden">Sign out</button></div></header>
+<section id="login">
+<h1>Digital Nominal Roll</h1><p class="muted">Sign in using an authorised Google account to access the Asansol Head Post Office records.</p>
+<div class="notice">Only users entered in the application's UsersSettings sheet can access office records.</div>
+<button id="loginBtn">Sign in with Google</button>
+<p class="small muted" id="loginMessage">The administrator must configure the OAuth Client ID and Apps Script ID before use.</p>
+</section>
+<div id="app" class="hidden">
+<nav id="nav">
+<button data-view="dashboard" class="active">▦ &nbsp;Dashboard</button>
+<button data-view="daily">▤ &nbsp;Daily Nominal Roll</button>
+<button data-view="staff">♙ &nbsp;Staff Master</button>
+<button data-view="posts">▣ &nbsp;Post Master</button>
+<button data-view="cl">▧ &nbsp;CL Register</button>
+<button data-view="monthly">▦ &nbsp;Monthly Archive</button>
+<button data-view="audit">◷ &nbsp;Audit History</button>
+</nav>
+<main id="main"></main>
+</div>
+<div id="printArea"></div><div id="toast"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* Public configuration only. Never place a client secret or private key here. */
+const CONFIG={SCRIPT_ID:"PASTE_APPS_SCRIPT_ID_HERE",OAUTH_CLIENT_ID:"PASTE_GOOGLE_OAUTH_WEB_CLIENT_ID_HERE",SCOPES:"https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/spreadsheets"};
+let accessToken="",currentUser="",state={view:"dashboard",staff:[],posts:[],daily:null,month:null,cl:[],audit:[]};
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function toast(msg,bad=false){const t=$("#toast");t.textContent=msg;t.style.background=bad?"#9b1c1c":"#142b49";t.style.display="block";setTimeout(()=>t.style.display="none",4000)}
+function busy(on){document.body.style.cursor=on?"wait":"default"}
+function requireConfig(){if(CONFIG.SCRIPT_ID.startsWith("PASTE_")||CONFIG.OAUTH_CLIENT_ID.startsWith("PASTE_"))throw Error("Administrator setup incomplete: configure SCRIPT_ID and OAUTH_CLIENT_ID in index.html.");}
+function getToken(){return new Promise((resolve,reject)=>{try{requireConfig();const client=google.accounts.oauth2.initTokenClient({client_id:CONFIG.OAUTH_CLIENT_ID,scope:CONFIG.SCOPES,callback:r=>r.error?reject(Error(r.error_description||r.error)):resolve(r.access_token),error_callback:e=>reject(Error(e.message||"Google sign-in failed"))});client.requestAccessToken({prompt:"consent"});}catch(e){reject(e)}})}
+async function api(action,data={}){if(!accessToken)throw Error("Please sign in again.");busy(true);try{const r=await fetch(`https://script.googleapis.com/v1/scripts/${CONFIG.SCRIPT_ID}:run`,{method:"POST",headers:{"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({function:"api",parameters:[{action,data}],devMode:false})});const j=await r.json();if(!r.ok)throw Error(j.error?.message||"Backend request failed");if(j.error)throw Error(j.error.message||"Apps Script execution failed");const result=j.response?.result;if(!result)throw Error("No response from Apps Script. Check API executable deployment and permissions.");if(!result.ok)throw Error(result.error||"Request failed");return result.data;}finally{busy(false)}}
+async function signIn(){try{accessToken=await getToken();const x=await api("me");currentUser=x.email;$("#userLabel").textContent=currentUser;$("#login").classList.add("hidden");$("#app").classList.remove("hidden");$("#signOutBtn").classList.remove("hidden");await loadView("dashboard");}catch(e){accessToken="";$("#loginMessage").textContent=e.message;toast(e.message,true)}}
+function signOut(){accessToken="";currentUser="";$("#app").classList.add("hidden");$("#login").classList.remove("hidden");$("#signOutBtn").classList.add("hidden");}
+$("#loginBtn").onclick=signIn;$("#signOutBtn").onclick=signOut;
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)loadView(b.dataset.view)});
+async function loadView(view){state.view=view;$("#nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));try{if(view==="dashboard")await dashboard();if(view==="staff")await staffView();if(view==="posts")await postsView();if(view==="daily")await dailyView();if(view==="cl")await clView();if(view==="monthly")await monthlyView();if(view==="audit")await auditView()}catch(e){$("#main").innerHTML=`<div class="notice error">${esc(e.message)}</div>`}}
+function shell(title,sub,body){$("#main").innerHTML=`<h1>${title}</h1><div class="sub">${sub}</div>${body}`}
+async function dashboard(){const d=await api("dashboard");shell("Dashboard","Asansol Head Post Office · Office overview",`
+<div class="cards">
+<div class="card"><div class="muted">Active employees</div><div class="metric">${d.activeEmployees}</div></div>
+<div class="card"><div class="muted">Active posts / seats</div><div class="metric">${d.activePosts}</div></div>
+<div class="card"><div class="muted">Today's sanctioned CL</div><div class="metric">${d.todayCL}</div></div>
+<div class="card"><div class="muted">Today's Nominal Roll</div><div class="metric" style="font-size:19px">${esc(d.todayStatus)}</div></div>
+</div>
+<div class="panel"><div class="row between"><h2>Today's work</h2><button onclick="loadView('daily')">Open Daily Nominal Roll</button></div><p class="muted">Pending or unverified entries: <b>${d.pending}</b></p><p class="small muted">Last activity: ${esc(d.lastActivity||"No activity recorded")}</p></div>
+<div class="panel"><h2>Quick access</h2><div class="toolbar"><button onclick="loadView('staff')">Staff Master</button><button onclick="loadView('posts')">Post Master</button><button onclick="loadView('cl')">CL Register</button><button onclick="loadView('monthly')">Monthly Archive</button></div></div>`)}
+async function staffView(){const d=await api("listStaff");state.staff=d.staff;shell("Staff Master","Manage only PA, LSG PA, HSG-II and HSG-I officials.",`
+<div class="panel"><div class="row between"><h2>Employee register</h2><div class="actions"><button onclick="staffForm()">Add employee</button><button class="secondary" onclick="$('#csvFile').click()">Import CSV</button><input id="csvFile" type="file" accept=".csv,text/csv" class="hidden" onchange="importStaff(this.files[0])"></div></div>
+<div class="toolbar"><input id="staffSearch" type="search" placeholder="Search name or Employee ID" oninput="filterStaff()"><select id="staffGrade" onchange="filterStaff()"><option value="">All grades</option>${grades().map(g=>`<option>${g}</option>`).join("")}</select><select id="staffStatus" onchange="filterStaff()"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Grade</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead><tbody id="staffRows"></tbody></table></div></div>`);filterStaff()}
+function grades(){return ["PA","LSG PA","HSG-II","HSG-I"]}
+function filterStaff(){const q=($("#staffSearch")?.value||"").toLowerCase(),g=$("#staffGrade")?.value||"",s=$("#staffStatus")?.value||"";const a=state.staff.filter(x=>(!q||(x.EmployeeID+" "+x.Name).toLowerCase().includes(q))&&(!g||x.Grade===g)&&(!s||x.Status===s));$("#staffRows").innerHTML=a.map(x=>`<tr><td>${esc(x.EmployeeID)}</td><td>${esc(x.Name)}</td><td>${esc(x.Grade)}</td><td><span class="status ${x.Status==="Active"?"ok":"warn"}">${esc(x.Status)}</span></td><td>${esc(x.Remarks)}</td><td><div class="actions"><button class="secondary" onclick='staffForm(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Edit</button><button class="secondary" onclick="toggleStaff('${esc(x.EmployeeID)}','${x.Status==="Active"?"Inactive":"Active"}')">${x.Status==="Active"?"Deactivate":"Activate"}</button></div></td></tr>`).join("")||`<tr><td colspan="6" class="empty">No employees found.</td></tr>`}
+function staffForm(x={}){const edit=!!x.EmployeeID;const f=prompt("Employee ID:",x.EmployeeID||"");if(f===null)return;const name=prompt("Official's full name:",x.Name||"");if(name===null)return;const grade=prompt("Grade (PA, LSG PA, HSG-II, HSG-I):",x.Grade||"PA");if(grade===null)return;const remarks=prompt("Optional remarks:",x.Remarks||"");if(remarks===null)return;saveStaff({EmployeeID:f.trim(),Name:name.trim(),Grade:grade.trim(),Status:x.Status||"Active",Remarks:remarks.trim()})}
+async function saveStaff(x){try{await api("saveStaff",x);toast("Employee saved.");await staffView()}catch(e){toast(e.message,true)}}
+async function toggleStaff(id,status){if(!confirm(`${status} employee ${id}?`))return;try{await api("saveStaff",{...state.staff.find(x=>x.EmployeeID===id),Status:status});toast("Employee status updated.");await staffView()}catch(e){toast(e.message,true)}}
+async function importStaff(file){if(!file)return;try{const text=await file.text();const lines=text.split(/\r?\n/).filter(Boolean);const rows=lines.slice(1).map(line=>{const c=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[];return c.map(v=>v.replace(/,$/,"").replace(/^"|"$/g,"").replace(/""/g,'"'))});const data=rows.filter(r=>r.length>=3).map(r=>({EmployeeID:r[0],Name:r[1],Grade:r[2],Status:r[3]||"Active",Remarks:r[4]||""}));if(!data.length)throw Error("No valid CSV rows found. Expected EmployeeID,Name,Grade,Status,Remarks.");if(!confirm(`Import ${data.length} employees? Existing Employee IDs will be updated.`))return;const result=await api("importStaff",{rows:data});toast(`Imported ${result.count} employees.`);await staffView()}catch(e){toast(e.message,true)}}
+async function postsView(){const d=await api("listPosts");state.posts=d.posts;shell("Post / Seat Master","Configure the posts and branches that appear in the Nominal Roll.",`
+<div class="panel"><div class="row between"><h2>Post register</h2><button onclick="postForm()">Add post / seat</button></div>
+<div class="tablewrap"><table><thead><tr><th>Serial</th><th>Post</th><th>Branch / Section</th><th>Eligible grades</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.posts.map(x=>`<tr><td>${esc(x.SerialNo)}</td><td>${esc(x.PostName)}</td><td>${esc(x.Branch)}</td><td>${esc((x.EligibleGrades||[]).join(", "))}</td><td>${esc(x.Status)}</td><td><div class="actions"><button class="secondary" onclick='postForm(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Edit</button><button class="secondary" onclick="togglePost('${esc(x.PostID)}','${x.Status==="Active"?"Inactive":"Active"}')">${x.Status==="Active"?"Deactivate":"Activate"}</button></div></td></tr>`).join("")||`<tr><td colspan="6" class="empty">No posts configured. Add the actual office posts.</td></tr>`}</tbody></table></div></div>`)}
+function postForm(x={}){const PostName=prompt("Post / seat name:",x.PostName||"");if(PostName===null)return;const Branch=prompt("Branch / section:",x.Branch||"");if(Branch===null)return;const SerialNo=prompt("Serial number:",x.SerialNo||String(state.posts.length+1));if(SerialNo===null)return;const EligibleGrades=prompt("Eligible grades, comma-separated (PA, LSG PA, HSG-II, HSG-I):",(x.EligibleGrades||grades()).join(", "));if(EligibleGrades===null)return;const Status=prompt("Status (Active or Inactive):",x.Status||"Active");if(Status===null)return;savePost({PostID:x.PostID||"",PostName:PostName.trim(),Branch:Branch.trim(),SerialNo:Number(SerialNo),EligibleGrades:EligibleGrades.split(",").map(s=>s.trim()).filter(Boolean),Status:Status.trim(),Remarks:x.Remarks||""})}
+async function togglePost(id,status){if(!confirm(`${status} this post? Historical assignments will be retained.`))return;const x=state.posts.find(p=>p.PostID===id);try{await savePost({...x,Status:status});}catch(e){toast(e.message,true)}}
+async function savePost(x){try{await api("savePost",x);toast("Post saved.");await postsView()}catch(e){toast(e.message,true)}}
+async function dailyView(){const date=$("#dailyDate")?.value||today();const d=await api("getDaily",{date});state.daily=d;shell("Daily Nominal Roll","Enter and save the original duty allocation for one date.",`
+<div class="panel"><div class="row between"><div class="row"><label>Select date<input id="dailyDate" type="date" value="${date}" onchange="dailyView()"></label><button class="secondary" onclick="copyPrevious()">Copy previous working day</button></div><span class="status ${d.record.Status==="Finalised"?"ok":d.record.Status==="Reopened"?"warn":""}">${esc(d.record.Status||"Draft")}</span></div>
+${d.record.Status==="Finalised"?`<div class="notice error">This date is finalised and locked. An administrator must reopen it with a reason before editing.</div>`:""}
+<div class="toolbar"><button onclick="saveDaily()" ${d.record.Status==="Finalised"?"disabled":""}>Save assignments</button><button class="secondary" onclick="previewPrint()">Preview / Print</button><button class="secondary" onclick="recordPrinted()">Record print & finalise</button><button class="danger" onclick="reopenDay()">Reopen for correction</button></div>
+<p class="small muted">Last updated: ${esc(d.record.LastUpdatedAt||"Not saved")} · ${esc(d.record.LastUpdatedBy||"")}</p>
+<div class="tablewrap"><table><thead><tr><th>Sl.</th><th>Post / Seat</th><th>Branch</th><th>Original assignment</th><th>Print display</th></tr></thead><tbody id="assignmentRows">${d.rows.map((r,i)=>`<tr data-post="${esc(r.PostID)}"><td>${i+1}</td><td>${esc(r.PostName)}</td><td>${esc(r.Branch)}</td><td><select class="assignment-select" ${d.record.Status==="Finalised"?"disabled":""}><option value="">— Select official —</option>${d.staff.filter(s=>r.EligibleGrades.includes(s.Grade)||s.EmployeeID===r.EmployeeID).map(s=>`<option value="${esc(s.EmployeeID)}" ${s.EmployeeID===r.EmployeeID?"selected":""}>${esc(s.Name)} (${esc(s.EmployeeID)} · ${esc(s.Grade)})</option>`).join("")}</select></td><td class="displayName">${r.onCL?`<span class="status warn">BLANK · CL</span>`:esc(r.EmployeeName||"")}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">No active posts configured.</td></tr>`}</tbody></table></div>
+<div class="small muted" style="margin-top:9px">CL indicators are informational. The saved original assignment is retained; only the print display is blanked for sanctioned CL.</div></div>`);$("#dailyDate").value=date;$("#assignmentRows").querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{const tr=s.closest("tr");const row=d.rows.find(r=>r.PostID===tr.dataset.post);const emp=d.staff.find(e=>e.EmployeeID===s.value);tr.querySelector(".displayName").innerHTML=emp?(d.clEmployeeIDs?.includes(emp.EmployeeID)?'<span class="status warn">BLANK · CL</span>':esc(emp.Name)):""}))}
+async function saveDaily(){const date=$("#dailyDate").value;const assignments=[...$("#assignmentRows tr[data-post]")].map(tr=>({PostID:tr.dataset.post,EmployeeID:tr.querySelector("select").value}));try{await api("saveDaily",{date,assignments});toast("Daily assignments saved.");await dailyView()}catch(e){toast(e.message,true)}}
+async function copyPrevious(){const date=$("#dailyDate").value;try{const d=await api("copyPrevious",{date});if(!d.found){toast("No earlier saved working-day assignments found.");return}if(!confirm(`Copy assignments from ${d.sourceDate}? This will populate the current screen; save to commit.`))return;await dailyView();d.assignments.forEach(a=>{const tr=[...$("#assignmentRows tr")].find(t=>t.dataset.post===a.PostID);if(tr)tr.querySelector("select").value=a.EmployeeID});toast(`Copied template from ${d.sourceDate}. Save to commit.`)}catch(e){toast(e.message,true)}}
+async function previewPrint(){try{await saveDaily();const date=$("#dailyDate").value;const d=await api("getDaily",{date});renderPrint(date,d.rows,d.record);window.print()}catch(e){toast(e.message,true)}}
+async function recordPrinted(){const date=$("#dailyDate").value;if(!confirm("Confirm that the daily Nominal Roll has been printed, physically checked and signed by the Head of Office. Finalise and lock this date?"))return;try{await api("finaliseDay",{date,physicalSignatureConfirmed:true});toast("Date finalised and locked.");await dailyView()}catch(e){toast(e.message,true)}}
+async function reopenDay(){const date=$("#dailyDate").value;const reason=prompt("Enter the reason for reopening this official record:");if(!reason?.trim())return;try{await api("reopenDay",{date,reason:reason.trim()});toast("Record reopened. Changes will be audited.");await dailyView()}catch(e){toast(e.message,true)}}
+function renderPrint(date,rows,record){const perPage=40, pages=[];for(let i=0;i<rows.length;i+=perPage)pages.push(rows.slice(i,i+perPage));if(!pages.length)pages.push([]);$("#printArea").innerHTML=pages.map((p,idx)=>{const half=Math.ceil(p.length/2),left=p.slice(0,half),right=p.slice(half);const tab=a=>`<table><thead><tr><th style="width:35px">Sl.</th><th>Post / Seat</th><th>Official</th></tr></thead><tbody>${a.map(r=>`<tr><td>${esc(r.SerialNo)}</td><td>${esc(r.PostName)}</td><td>${r.onCL?"":esc(r.EmployeeName||"")}</td></tr>`).join("")}</tbody></table>`;return `<section class="print-page"><div class="print-head"><div class="dept">DEPARTMENT OF POSTS · GOVERNMENT OF INDIA</div><div class="office">ASANSOL HEAD POST OFFICE</div><div class="doc">DAILY NOMINAL ROLL</div><div class="date">Date: ${esc(date.split("-").reverse().join("."))}</div></div><div class="print-columns">${tab(left)}${tab(right)}</div>${idx===pages.length-1?`<div class="signature"><div>Signature of Head of Office<br>Asansol Head Post Office</div></div>`:""}<div class="page-no">Page ${idx+1} of ${pages.length}</div></section>`}).join("")}
+async function clView(){const d=await api("listCL");state.cl=d.entries;shell("Casual Leave Register","Only sanctioned CL automatically blanks the employee name in the Nominal Roll.",`
+<div class="panel"><h2>Enter CL</h2><div class="formgrid">
+<label>Employee<select id="clEmployee"><option value="">Select employee</option>${d.staff.map(s=>`<option value="${esc(s.EmployeeID)}">${esc(s.Name)} · ${esc(s.EmployeeID)} · ${esc(s.Grade)}</option>`).join("")}</select></label>
+<label>CL start date<input id="clStart" type="date"></label><label>CL end date<input id="clEnd" type="date"></label>
+<label>Sanction status<select id="clStatus"><option>Pending</option><option>Sanctioned</option><option>Rejected</option><option>Cancelled</option></select></label>
+<label>Sanctioning authority<input id="clAuthority"></label><label>Remarks<input id="clRemarks"></label></div><div class="toolbar"><button onclick="saveCL()">Save CL entry</button></div></div>
+<div class="panel"><h2>CL Register entries</h2><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Grade</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Authority / Remarks</th><th>Action</th></tr></thead><tbody>${state.cl.map(x=>`<tr><td>${esc(x.Name)}<br><span class="small muted">${esc(x.EmployeeID)}</span></td><td>${esc(x.Grade)}</td><td>${esc(x.StartDate)}</td><td>${esc(x.EndDate)}</td><td>${esc(x.Days)}</td><td><span class="status ${x.Status==="Sanctioned"?"ok":x.Status==="Pending"?"warn":"bad"}">${esc(x.Status)}</span></td><td>${esc(x.Authority)} ${esc(x.Remarks)}</td><td><button class="secondary" onclick="changeCL('${esc(x.CLID)}')">Change status</button></td></tr>`).join("")||`<tr><td colspan="8" class="empty">No CL entries.</td></tr>`}</tbody></table></div></div>`)}
+async function saveCL(){const x={EmployeeID:$("#clEmployee").value,StartDate:$("#clStart").value,EndDate:$("#clEnd").value,Status:$("#clStatus").value,Authority:$("#clAuthority").value,Remarks:$("#clRemarks").value};try{await api("saveCL",x);toast("CL entry saved.");await clView()}catch(e){toast(e.message,true)}}
+async function changeCL(id){const status=prompt("New status: Pending, Sanctioned, Rejected or Cancelled");if(!status)return;try{await api("changeCL",{CLID:id,Status:status});toast("CL status updated.");await clView()}catch(e){toast(e.message,true)}}
+async function monthlyView(){shell("Monthly Archive","View the traditional post-wise monthly Nominal Roll and export it as CSV.",`
+<div class="panel"><div class="row"><label>Select month<input type="month" id="monthPick" value="${new Date().toISOString().slice(0,7)}"></label><button onclick="loadMonth()">Load month</button><button class="secondary" onclick="exportMonth()">Download CSV</button><button class="secondary" onclick="printMonth()">Print month</button></div><div id="monthResult"></div></div>`);await loadMonth()}
+async function loadMonth(){const month=$("#monthPick").value;if(!month)return;try{const d=await api("getMonth",{month});state.month=d;const dates=d.dates;$("#monthResult").innerHTML=`<div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Date</th>${d.posts.map(p=>`<th>${esc(p.PostName)}</th>`).join("")}</tr></thead><tbody>${d.rows.map(r=>`<tr><td>${esc(r.date)}</td>${d.posts.map(p=>`<td>${esc(r.values[p.PostID]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}catch(e){toast(e.message,true)}}
+function exportMonth(){if(!state.month)return toast("Load a month first.",true);const d=state.month,rows=[["Date",...d.posts.map(p=>p.PostName)],...d.rows.map(r=>[r.date,...d.posts.map(p=>r.values[p.PostID]||"")])];downloadCSV(rows,`Nominal_Roll_${d.month}.csv`)}
+function downloadCSV(rows,name){const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function printMonth(){if(!state.month)return;const d=state.month;const rows=d.rows.map(r=>`<tr><td>${esc(r.date)}</td>${d.posts.map(p=>`<td>${esc(r.values[p.PostID]||"")}</td>`).join("")}</tr>`).join("");$("#printArea").innerHTML=`<section class="print-page"><div class="print-head"><div class="dept">DEPARTMENT OF POSTS · GOVERNMENT OF INDIA</div><div class="office">ASANSOL HEAD POST OFFICE</div><div class="doc">MONTHLY NOMINAL ROLL · ${esc(d.month)}</div></div><table><thead><tr><th>Date</th>${d.posts.map(p=>`<th>${esc(p.PostName)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></section>`;window.print()}
+async function auditView(){const d=await api("listAudit");state.audit=d.entries;shell("Audit History","Recent changes to staff, posts, CL entries and daily records.",`<div class="panel"><div class="tablewrap"><table><thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Record</th><th>Reason</th></tr></thead><tbody>${state.audit.map(x=>`<tr><td>${esc(x.Timestamp)}</td><td>${esc(x.UserEmail)}</td><td>${esc(x.Action)}</td><td>${esc(x.Entity)}</td><td>${esc(x.EntityID)}</td><td>${esc(x.Reason)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">No audit entries.</td></tr>`}</tbody></table></div></div>`)}
+</script>
+</body></html>
